@@ -7,6 +7,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build Debug APK
@@ -83,10 +86,46 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
+      - name: Prepare APK file
+        shell: bash
+        run: |
+          APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_SRC" ]; then
+            echo "ERROR: APK not found at $APK_SRC" >&2
+            ls -la app/build/outputs/apk/debug/ || true
+            exit 1
+          fi
+          cp "$APK_SRC" DeutschWerk-debug.apk
+          ls -lh DeutschWerk-debug.apk
+          APK_SIZE="$(du -h DeutschWerk-debug.apk | cut -f1)"
+          {
+            echo "## DeutschWerk APK Ready"
+            echo "- **File:** \`DeutschWerk-debug.apk\` ($APK_SIZE)"
+            echo "- **Commit:** \`${GITHUB_SHA::7}\`"
+            echo "- **Download (Actions):** Scroll to **Artifacts** on this page and click **DeutschWerk-debug.apk**."
+            echo "- **Download (Releases):** https://github.com/${GITHUB_REPOSITORY}/releases/tag/latest-apk"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload Debug APK artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
-          name: DeutschWerk-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: DeutschWerk-debug.apk
+          archive: false
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish APK to GitHub Releases
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if gh release view latest-apk >/dev/null 2>&1; then
+            gh release upload latest-apk DeutschWerk-debug.apk --clobber
+            gh release edit latest-apk --notes "Latest debug APK built from commit \`${GITHUB_SHA::7}\`. Tap **DeutschWerk-debug.apk** below to download and install."
+          else
+            gh release create latest-apk DeutschWerk-debug.apk \
+              --title "DeutschWerk Latest APK" \
+              --notes "Latest debug APK built from commit \`${GITHUB_SHA::7}\`. Tap **DeutschWerk-debug.apk** below to download and install."
+          fi
