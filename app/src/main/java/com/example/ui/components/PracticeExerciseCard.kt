@@ -531,19 +531,35 @@ fun PracticeExerciseCard(
                                 )
                             }
                             Spacer(modifier = Modifier.height(6.dp))
-                            if (!isCorrectResult && exercise.acceptedAnswers.isNotEmpty()) {
+                            if (!isCorrectResult && exercise.type == ExerciseType.MATCHING && exercise.matchingPairs.isNotEmpty()) {
+                                Text(
+                                    text = "Correct matches:",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                exercise.matchingPairs.forEach { pair ->
+                                    Text(
+                                        text = "${pair.left} → ${pair.right}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                            } else if (!isCorrectResult && exercise.acceptedAnswers.isNotEmpty()) {
                                 Text(
                                     text = "Answer: ${exercise.acceptedAnswers.first()}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                             }
                             Text(
                                 text = exercise.explanation,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = if (isCorrectResult) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onErrorContainer,
                             )
 
                             if (!exercise.audioAnswerGerman.isNullOrBlank()) {

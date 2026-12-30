@@ -614,7 +614,9 @@ private fun PracticeTabContent(
         item {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
             ) {
                 PracticeFilter.entries.forEach { option ->
                     val count = when (option) {

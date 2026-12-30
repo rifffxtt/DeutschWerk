@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -104,9 +103,7 @@ fun SettingsScreen(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .navigationBarsPadding(),
+        modifier = modifier.fillMaxSize(),
     ) {
         DeutschTopBar(
             title = "Settings",
@@ -168,6 +165,7 @@ fun SettingsScreen(
                                     Text(
                                         text = "$goal",
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
                                     )
                                 },
                                 colors = FilterChipDefaults.filterChipColors(
@@ -247,6 +245,7 @@ fun SettingsScreen(
                                     Text(
                                         text = label,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
                                     )
                                 },
                                 colors = FilterChipDefaults.filterChipColors(

@@ -1,12 +1,14 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -36,10 +39,12 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Flip
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -50,6 +55,11 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import com.example.data.local.VocabMasteryEntity
 import com.example.data.model.ArticleGender
 import com.example.data.model.VocabItem
@@ -95,6 +106,7 @@ fun WortschatzScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalArticleColors.current
+    var flashcardFiltersExpanded by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize()) {
         DeutschTopBar(
@@ -154,7 +166,59 @@ fun WortschatzScreen(
             }
         }
 
-        if (filterState.studyMode != VocabStudyMode.QUICK_QUIZ) {
+        if (filterState.studyMode == VocabStudyMode.FLASHCARDS) {
+            val activeSummary = buildList {
+                add(if (filterState.selectedChapter == 0) "All Ch. 1–12" else "Ch. ${filterState.selectedChapter}")
+                if (filterState.articleFilter != VocabArticleFilter.ALL) add(filterState.articleFilter.label)
+                if (filterState.bookmarkedOnly) add("Saved")
+                if (filterState.query.isNotBlank()) add("\"${filterState.query.trim()}\"")
+            }.joinToString(" · ")
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(0.8.dp, colors.hairline),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 2.dp)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { flashcardFiltersExpanded = !flashcardFiltersExpanded }
+                    .testTag("flashcard_filter_toggle"),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Tune,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = "$activeSummary (${filteredVocab.size})",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = if (flashcardFiltersExpanded) "Hide" else "Filter",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+
+        val showFilters = filterState.studyMode == VocabStudyMode.BROWSE ||
+            (filterState.studyMode == VocabStudyMode.FLASHCARDS && flashcardFiltersExpanded)
+
+        AnimatedVisibility(visible = showFilters) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -383,6 +447,7 @@ private fun VocabQuickQuizPane(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -591,7 +656,7 @@ private fun VocabQuickQuizPane(
                         Text(
                             text = q.explanation,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = if (isCorrect) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onErrorContainer,
                         )
                         Button(
                             onClick = onNext,
@@ -628,6 +693,20 @@ private fun FlashcardStudyPane(
     val item = items[index]
     val colors = LocalArticleColors.current
     val level = masteryMap[item.id]?.masteryLevel ?: 0
+    val cardScroll = rememberScrollState()
+
+    LaunchedEffect(item.id) {
+        cardScroll.scrollTo(0)
+    }
+
+    LaunchedEffect(revealed, item.id) {
+        if (revealed) {
+            delay(260)
+            if (cardScroll.maxValue > 0) {
+                cardScroll.animateScrollTo(cardScroll.maxValue)
+            }
+        }
+    }
 
     val stripeColor = when (item.article) {
         ArticleGender.DER -> colors.derText
@@ -639,8 +718,8 @@ private fun FlashcardStudyPane(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -677,7 +756,7 @@ private fun FlashcardStudyPane(
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, stripeColor.copy(alpha = 0.25f)),
+                border = BorderStroke(1.dp, stripeColor.copy(alpha = 0.3f)),
                 modifier = Modifier
                     .fillMaxSize()
                     .clickable(onClick = onFlip)
@@ -690,106 +769,151 @@ private fun FlashcardStudyPane(
                             .height(5.dp)
                             .background(stripeColor),
                     )
-                    Column(
+                    BoxWithConstraints(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                            .fillMaxWidth()
+                            .weight(1f),
                     ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                        val minCardHeight = maxHeight
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(cardScroll)
+                                .heightIn(min = minCardHeight)
+                                .padding(horizontal = 20.dp, vertical = 18.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            ArticleTagChip(article = item.article)
-                            WordTypeChip(wordType = item.wordType)
-                        }
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = item.displayWithArticle,
-                            style = MaterialTheme.typography.displaySmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                        )
-                        if (item.readablePlural.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                ArticleTagChip(article = item.article)
+                                WordTypeChip(wordType = item.wordType)
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = "Plural: ${item.readablePlural}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        if (item.verbForms.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = item.verbForms,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
+                                text = item.displayWithArticle,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center,
                             )
-                        }
-                        Spacer(modifier = Modifier.height(14.dp))
-                        TtsSpeakerButton(
-                            textToSpeak = item.displayWithArticle,
-                            utteranceKey = "fc_${item.id}",
-                            activeUtteranceKey = activeUtteranceKey,
-                            onSpeak = onSpeakGerman,
-                        )
+                            if (item.readablePlural.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Plural: ${item.readablePlural}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                            if (item.verbForms.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = item.verbForms,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            TtsSpeakerButton(
+                                textToSpeak = item.displayWithArticle,
+                                utteranceKey = "fc_${item.id}",
+                                activeUtteranceKey = activeUtteranceKey,
+                                onSpeak = onSpeakGerman,
+                            )
 
-                        Spacer(modifier = Modifier.height(20.dp))
+                            Spacer(modifier = Modifier.height(14.dp))
 
-                        AnimatedContent(targetState = revealed, label = "card_flip") { isShown ->
-                            if (isShown) {
-                                Surface(
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
+                            AnimatedContent(targetState = revealed, label = "card_flip") { isShown ->
+                                if (isShown) {
                                     Column(
-                                        modifier = Modifier.padding(16.dp),
+                                        modifier = Modifier.fillMaxWidth(),
                                         horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
-                                        Text(
-                                            text = item.english,
-                                            style = MaterialTheme.typography.titleLarge,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            textAlign = TextAlign.Center,
+                                        HorizontalDivider(
+                                            thickness = 0.8.dp,
+                                            color = colors.hairline,
                                         )
-                                        if (item.exampleGerman.isNotBlank()) {
-                                            Spacer(modifier = Modifier.height(8.dp))
-                                            Text(
-                                                text = "\"${item.exampleGerman}\"",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.Medium,
-                                                textAlign = TextAlign.Center,
-                                            )
-                                            if (item.exampleEnglish.isNotBlank()) {
+                                        Surface(
+                                            shape = RoundedCornerShape(16.dp),
+                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                                            border = BorderStroke(0.8.dp, colors.hairline),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("flashcard_meaning_box"),
+                                        ) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                            ) {
                                                 Text(
-                                                    text = item.exampleEnglish,
-                                                    style = MaterialTheme.typography.bodySmall,
+                                                    text = "MEANING",
+                                                    style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                                Text(
+                                                    text = item.english,
+                                                    style = MaterialTheme.typography.titleLarge,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.primary,
                                                     textAlign = TextAlign.Center,
                                                 )
+                                                if (item.exampleGerman.isNotBlank()) {
+                                                    Spacer(modifier = Modifier.height(2.dp))
+                                                    HorizontalDivider(
+                                                        thickness = 0.6.dp,
+                                                        color = colors.hairline,
+                                                    )
+                                                    Spacer(modifier = Modifier.height(2.dp))
+                                                    Text(
+                                                        text = "\"${item.exampleGerman}\"",
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                        textAlign = TextAlign.Center,
+                                                    )
+                                                    if (item.exampleEnglish.isNotBlank()) {
+                                                        Text(
+                                                            text = item.exampleEnglish,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            textAlign = TextAlign.Center,
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
+                                        Text(
+                                            text = "Tap card to hide",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
                                     }
-                                }
-                            } else {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Flip,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Text(
-                                        text = "Tap to reveal meaning",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                } else {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier.padding(vertical = 8.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Flip,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Text(
+                                            text = "Tap to reveal meaning",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -805,11 +929,16 @@ private fun FlashcardStudyPane(
             OutlinedButton(
                 onClick = { onSetMastery(item, 1) },
                 shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp),
             ) {
-                Text(if (level == 1) "Learning ✓" else "Keep Practicing")
+                Text(
+                    text = if (level == 1) "Learning ✓" else "Practice",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             Button(
                 onClick = {
@@ -817,6 +946,7 @@ private fun FlashcardStudyPane(
                     if (index < items.lastIndex) onStep(1)
                 },
                 shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (level >= 2) colors.successText else MaterialTheme.colorScheme.primary,
                 ),
@@ -831,7 +961,11 @@ private fun FlashcardStudyPane(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Mastered")
+                Text(
+                    text = "Mastered",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
 
@@ -843,23 +977,25 @@ private fun FlashcardStudyPane(
                 onClick = { onStep(-1) },
                 enabled = index > 0,
                 shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp),
             ) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Previous")
+                Text("Previous", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
                 onClick = { onStep(1) },
                 enabled = index < items.lastIndex,
                 shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp),
             ) {
-                Text("Next")
+                Text("Next", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(modifier = Modifier.width(6.dp))
                 Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
             }

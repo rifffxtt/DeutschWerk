@@ -267,7 +267,14 @@ private fun DeutschA1AppShell(viewModel: MainViewModel) {
                     }
                 }
 
-                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .then(
+                            if (!isTopLevelRoute || useNavRail) Modifier.navigationBarsPadding() else Modifier,
+                        ),
+                ) {
                     NavHost(
                         navController = navController,
                         startDestination = NavRoutes.HEUTE,

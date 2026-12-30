@@ -350,14 +350,30 @@ fun MockExamRunnerScreen(
                                                 Text(
                                                     text = if (isCorrect) "Correct!" else "Incorrect",
                                                     style = MaterialTheme.typography.labelLarge,
+                                                    color = if (isCorrect) colors.successText else MaterialTheme.colorScheme.onErrorContainer,
                                                 )
                                             }
-                                            Text(text = q.explanation, style = MaterialTheme.typography.bodySmall)
+                                            if (!isCorrect) {
+                                                val correctOption = q.options.getOrNull(q.correctOptionIndex)
+                                                if (!correctOption.isNullOrBlank()) {
+                                                    Text(
+                                                        text = "Correct answer: $correctOption",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                                    )
+                                                }
+                                            }
+                                            Text(
+                                                text = q.explanation,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = if (isCorrect) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onErrorContainer,
+                                            )
                                             if (exam.skillArea == ExamSkillArea.HOEREN) {
                                                 Text(
                                                     text = "Transcript: ${q.stimulusText}",
                                                     style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    color = if (isCorrect) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f),
                                                 )
                                             }
                                         }
