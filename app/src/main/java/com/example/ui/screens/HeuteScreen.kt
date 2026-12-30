@@ -57,6 +57,7 @@ import com.example.data.model.ChapterContent
 import com.example.data.model.ExamSkillArea
 import com.example.data.model.MockExamModule
 import com.example.data.repository.UserProgressSummary
+import com.example.ui.components.A1ExamReadinessCard
 import com.example.ui.components.DeutschTopBar
 import com.example.ui.components.ReadinessRing
 import com.example.ui.components.SectionHeaderRow
@@ -103,32 +104,32 @@ fun HeuteScreen(
     val examCarouselItems = listOf(
         ExamCarouselItem(
             area = ExamSkillArea.HOEREN,
-            title = "Hören",
-            subtitle = "Alltag & Durchsagen",
+            title = "Listening",
+            subtitle = "Dialogues & announcements",
             icon = Icons.Rounded.Headphones,
             tintColor = colors.derText,
             bgColor = colors.derBg,
         ),
         ExamCarouselItem(
             area = ExamSkillArea.LESEN,
-            title = "Lesen",
-            subtitle = "E-Mails & Schilder",
+            title = "Reading",
+            subtitle = "Emails, ads & signs",
             icon = Icons.Rounded.AutoStories,
             tintColor = colors.dasText,
             bgColor = colors.dasBg,
         ),
         ExamCarouselItem(
             area = ExamSkillArea.SCHREIBEN,
-            title = "Schreiben",
-            subtitle = "Formular & E-Mail",
+            title = "Writing",
+            subtitle = "Forms & short emails",
             icon = Icons.Rounded.Spellcheck,
             tintColor = colors.warningText,
             bgColor = colors.warningBg,
         ),
         ExamCarouselItem(
             area = ExamSkillArea.SPRECHEN,
-            title = "Sprechen",
-            subtitle = "Karten & Bitten",
+            title = "Speaking",
+            subtitle = "Intro, cards & requests",
             icon = Icons.Rounded.RecordVoiceOver,
             tintColor = colors.dieText,
             bgColor = colors.dieBg,
@@ -138,7 +139,7 @@ fun HeuteScreen(
     Column(modifier = modifier.fillMaxSize()) {
         DeutschTopBar(
             title = "DeutschWerk",
-            subtitle = "Studio A1 · Netzwerk neu",
+            subtitle = "A1 Studio · Netzwerk neu",
             totalXp = progress.totalXp,
             currentStreak = progress.currentStreak,
         )
@@ -148,11 +149,11 @@ fun HeuteScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            // Signature Navy Studio Hero Card with Bauhaus Canvas arcs
+            // Calm Navy Hero Card
             item {
                 Surface(
-                    shape = RoundedCornerShape(28.dp),
-                    shadowElevation = 6.dp,
+                    shape = RoundedCornerShape(24.dp),
+                    shadowElevation = 2.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = 600.dp),
@@ -167,15 +168,15 @@ fun HeuteScreen(
                             )
                             .drawBehind {
                                 drawCircle(
-                                    color = Color.White.copy(alpha = 0.05f),
+                                    color = Color.White.copy(alpha = 0.04f),
                                     radius = size.maxDimension * 0.42f,
                                     center = Offset(size.width * 0.92f, size.height * 0.14f),
                                 )
                                 drawCircle(
-                                    color = ChampagneGold.copy(alpha = 0.10f),
+                                    color = ChampagneGold.copy(alpha = 0.09f),
                                     radius = size.maxDimension * 0.28f,
                                     center = Offset(size.width * 0.92f, size.height * 0.14f),
-                                    style = Stroke(width = 2.dp.toPx()),
+                                    style = Stroke(width = 1.5.dp.toPx()),
                                 )
                             }
                             .padding(20.dp),
@@ -188,12 +189,12 @@ fun HeuteScreen(
                             ) {
                                 ReadinessRing(
                                     percent = progress.readinessPercent,
-                                    size = 94.dp,
-                                    strokeWidth = 9.dp,
+                                    size = 88.dp,
+                                    strokeWidth = 8.dp,
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "WILLKOMMEN",
+                                        text = "WELCOME",
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             letterSpacing = 1.2.sp,
                                             fontSize = 10.sp,
@@ -202,7 +203,7 @@ fun HeuteScreen(
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "Hallo, ${progress.learnerName}",
+                                        text = "Hi, ${progress.learnerName}",
                                         style = MaterialTheme.typography.headlineSmall,
                                         color = Color.White,
                                         maxLines = 1,
@@ -211,9 +212,9 @@ fun HeuteScreen(
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = if (progress.totalXp == 0) {
-                                            "Start bei 0 XP. Beginne deine erste Lektion!"
+                                            "Starting fresh at 0 XP. Begin your first lesson!"
                                         } else {
-                                            "${progress.completedExercisesCount} Übungen & ${progress.masteredVocabCount} Wörter gemeistert."
+                                            "${progress.completedExercisesCount} exercises & ${progress.masteredVocabCount} words mastered."
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Color.White.copy(alpha = 0.82f),
@@ -221,42 +222,40 @@ fun HeuteScreen(
                                 }
                             }
 
-                            // Frosted inline KPI strip
                             Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = Color.White.copy(alpha = 0.10f),
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color.White.copy(alpha = 0.09f),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(
                                     modifier = Modifier.padding(vertical = 10.dp, horizontal = 12.dp),
                                     horizontalArrangement = Arrangement.SpaceEvenly,
                                 ) {
-                                    HeroMetric("${progress.totalXp} XP", "Punkte", Modifier.weight(1f))
+                                    HeroMetric("${progress.totalXp} XP", "Points", Modifier.weight(1f))
                                     Box(
                                         modifier = Modifier
                                             .width(1.dp)
                                             .height(28.dp)
-                                            .background(Color.White.copy(alpha = 0.18f)),
+                                            .background(Color.White.copy(alpha = 0.16f)),
                                     )
-                                    HeroMetric("${progress.currentStreak} Tage", "Streak", Modifier.weight(1f))
+                                    HeroMetric("${progress.currentStreak} d", "Streak", Modifier.weight(1f))
                                     Box(
                                         modifier = Modifier
                                             .width(1.dp)
                                             .height(28.dp)
-                                            .background(Color.White.copy(alpha = 0.18f)),
+                                            .background(Color.White.copy(alpha = 0.16f)),
                                     )
-                                    HeroMetric("${progress.completedChapterIds.size}/12", "Kapitel", Modifier.weight(1f))
+                                    HeroMetric("${progress.completedChapterIds.size}/12", "Chapters", Modifier.weight(1f))
                                 }
                             }
 
-                            // Daily Goal Bar
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
                                     Text(
-                                        text = "Tagesziel",
+                                        text = "Daily Goal",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color.White.copy(alpha = 0.78f),
                                     )
@@ -280,7 +279,7 @@ fun HeuteScreen(
 
                             Button(
                                 onClick = { onOpenChapter(nextChapter.id) },
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = AccentAmber,
                                     contentColor = Color(0xFF1A140B),
@@ -292,9 +291,9 @@ fun HeuteScreen(
                             ) {
                                 Text(
                                     text = if (progress.totalXp == 0) {
-                                        "Kapitel ${nextChapter.id} starten · ${nextChapter.title}"
+                                        "Start Chapter ${nextChapter.id} · ${nextChapter.title}"
                                     } else {
-                                        "Kapitel ${nextChapter.id} fortsetzen · ${nextChapter.title}"
+                                        "Continue Chapter ${nextChapter.id} · ${nextChapter.title}"
                                     },
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -312,6 +311,14 @@ fun HeuteScreen(
                 }
             }
 
+            // Prominent Goethe A1 Exam Readiness Tracker
+            item {
+                A1ExamReadinessCard(
+                    breakdown = progress.examBreakdown,
+                    onOpenExams = onOpenExamsHub,
+                )
+            }
+
             // Start Deutsch 1 Exam Carousel
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -321,13 +328,13 @@ fun HeuteScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         SectionHeaderRow(
-                            eyebrow = "Goethe-Zertifikat A1",
+                            eyebrow = "Mock Exams",
                             title = "Start Deutsch 1",
                             modifier = Modifier.weight(1f),
                         )
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
                                 .clickable(onClick = onOpenExamsHub)
@@ -338,7 +345,7 @@ fun HeuteScreen(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                             ) {
                                 Text(
-                                    text = "Alle ${mockExams.size}",
+                                    text = "All ${mockExams.size}",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold,
@@ -353,12 +360,11 @@ fun HeuteScreen(
                     ) {
                         items(examCarouselItems, key = { it.area.name }) { card ->
                             Surface(
-                                shape = MaterialTheme.shapes.medium,
+                                shape = RoundedCornerShape(18.dp),
                                 color = MaterialTheme.colorScheme.surface,
-                                shadowElevation = 2.dp,
                                 border = BorderStroke(0.8.dp, colors.hairline),
                                 modifier = Modifier
-                                    .width(158.dp)
+                                    .width(156.dp)
                                     .clickable {
                                         val first = mockExams.firstOrNull { it.skillArea == card.area }
                                         if (first != null) onOpenExam(first.id) else onOpenExamsHub()
@@ -372,14 +378,14 @@ fun HeuteScreen(
                                     Surface(
                                         shape = CircleShape,
                                         color = card.bgColor,
-                                        modifier = Modifier.size(40.dp),
+                                        modifier = Modifier.size(38.dp),
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 imageVector = card.icon,
                                                 contentDescription = null,
                                                 tint = card.tintColor,
-                                                modifier = Modifier.size(20.dp),
+                                                modifier = Modifier.size(19.dp),
                                             )
                                         }
                                     }
@@ -404,12 +410,12 @@ fun HeuteScreen(
                 }
             }
 
-            // Studio Bento Grid: Wortschatz + Grammatik
+            // Vocabulary, Grammar & 6-Mode Practice Arena
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SectionHeaderRow(
-                        eyebrow = "Werkzeuge",
-                        title = "Wortschatz & Grammatik",
+                        eyebrow = "Study Tools",
+                        title = "Vocabulary & Grammar",
                     )
 
                     Row(
@@ -418,9 +424,9 @@ fun HeuteScreen(
                     ) {
                         StudioBentoCard(
                             icon = Icons.AutoMirrored.Rounded.MenuBook,
-                            eyebrow = "GLOSSAR A1",
-                            title = "$vocabCount Wörter",
-                            subtitle = "der · die · das + Audio",
+                            eyebrow = "GLOSSARY A1",
+                            title = "$vocabCount Words",
+                            subtitle = "Browse, cards & quiz",
                             accentBg = colors.derBg,
                             accentFg = colors.derText,
                             onClick = onOpenWortschatz,
@@ -429,9 +435,9 @@ fun HeuteScreen(
                         )
                         StudioBentoCard(
                             icon = Icons.Rounded.School,
-                            eyebrow = "ANHANG",
-                            title = "Grammatik",
-                            subtitle = "75+ Verben & Regeln",
+                            eyebrow = "APPENDIX",
+                            title = "Grammar",
+                            subtitle = "75+ verbs & rules",
                             accentBg = colors.dasBg,
                             accentFg = colors.dasText,
                             onClick = onOpenAppendix,
@@ -440,12 +446,10 @@ fun HeuteScreen(
                         )
                     }
 
-                    // Arena Spotlight Banner
                     Surface(
-                        shape = MaterialTheme.shapes.medium,
+                        shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surface,
-                        shadowElevation = 2.dp,
-                        border = BorderStroke(1.dp, AccentAmber.copy(alpha = 0.35f)),
+                        border = BorderStroke(0.9.dp, AccentAmber.copy(alpha = 0.4f)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClick = onOpenArena)
@@ -459,32 +463,32 @@ fun HeuteScreen(
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = colors.warningBg,
-                                modifier = Modifier.size(48.dp),
+                                modifier = Modifier.size(46.dp),
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Rounded.EmojiEvents,
                                         contentDescription = null,
                                         tint = AccentAmberDark,
-                                        modifier = Modifier.size(24.dp),
+                                        modifier = Modifier.size(23.dp),
                                     )
                                 }
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Lern-Arena",
+                                    text = "Practice Arena · 6 Modes",
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
-                                    text = "Article Blitz, Satzbau & Boss Quiz mit Combo-Multiplikator",
+                                    text = "Articles, Listening Lab, Verbs, Meaning Sprint, Sentences & Boss Mix",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = "Arena öffnen",
+                                contentDescription = "Open Arena",
                                 tint = AccentAmberDark,
                                 modifier = Modifier.size(20.dp),
                             )
@@ -534,9 +538,8 @@ private fun StudioBentoCard(
 ) {
     val colors = LocalArticleColors.current
     Surface(
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
         border = BorderStroke(0.8.dp, colors.hairline),
         modifier = modifier
             .clickable(onClick = onClick)
@@ -549,14 +552,14 @@ private fun StudioBentoCard(
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = accentBg,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(38.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = accentFg,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(19.dp),
                     )
                 }
             }

@@ -8,6 +8,19 @@ enum class ArticleGender(val label: String) {
     NONE(""),
 }
 
+enum class WordType(val label: String) {
+    NOUN("Noun"),
+    VERB("Verb"),
+    ADJECTIVE("Adjective"),
+    ADVERB("Adverb"),
+    PREPOSITION("Preposition"),
+    PRONOUN("Pronoun"),
+    CONJUNCTION("Conjunction"),
+    NUMBER("Number"),
+    QUESTION("Question"),
+    PHRASE("Phrase"),
+}
+
 data class VocabItem(
     val id: String,
     val chapterId: Int,
@@ -19,26 +32,80 @@ data class VocabItem(
     val english: String,
     val exampleGerman: String = "",
     val exampleEnglish: String = "",
-    val themeCategory: String = "Allgemein",
+    val themeCategory: String = "General",
+    val wordType: WordType = WordType.PHRASE,
 ) {
+    /** Clean German headword without dictionary pipe or suffix artifacts for display & speech. */
+    val cleanGerman: String
+        get() = german
+            .replace("|", "")
+            .replace(Regex("\\s*/\\s*-(?:in|nen)\\b"), "")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
     val displayWithArticle: String
         get() = when (article) {
-            ArticleGender.DER -> "der $german"
-            ArticleGender.DIE -> "die $german"
-            ArticleGender.DAS -> "das $german"
-            ArticleGender.PLURAL -> "die $german"
-            ArticleGender.NONE -> german
+            ArticleGender.DER -> "der $cleanGerman"
+            ArticleGender.DIE -> "die $cleanGerman"
+            ArticleGender.DAS -> "das $cleanGerman"
+            ArticleGender.PLURAL -> "die $cleanGerman"
+            ArticleGender.NONE -> cleanGerman
         }
+
+    /** Full readable plural form (e.g. "die Bahnhöfe", "Singular only") instead of cryptic "-e" or "-n". */
+    val readablePlural: String
+        get() {
+            val raw = pluralForm.trim()
+            if (raw.isBlank()) return ""
+            if (raw.contains("Sg.")) return "Singular only"
+            if (raw.contains("Pl.")) return "Plural only"
+            if (raw.contains("/")) return ""
+
+            val base = cleanGerman.split(" ").lastOrNull()?.trim().orEmpty()
+            if (base.isBlank()) return ""
+
+            return when (raw) {
+                "-" -> "die $base"
+                "\"-" -> "die ${applyLastUmlaut(base)}"
+                "-e", "-n", "-en", "-er", "-s", "-se", "-nen" -> "die $base${raw.removePrefix("-")}"
+                "\"-e", "\"-er" -> "die ${applyLastUmlaut(base)}${raw.removePrefix("\"-")}"
+                else -> if (raw.firstOrNull()?.isUpperCase() == true) "die $raw" else ""
+            }
+        }
+
+    private fun applyLastUmlaut(word: String): String {
+        val chars = word.toCharArray()
+        for (i in chars.indices.reversed()) {
+            val replacement = when (chars[i]) {
+                'a' -> 'ä'
+                'o' -> 'ö'
+                'u' -> 'ü'
+                'A' -> 'Ä'
+                'O' -> 'Ö'
+                'U' -> 'Ü'
+                else -> null
+            }
+            if (replacement != null) {
+                if (i > 0 && (chars[i - 1] == 'a' || chars[i - 1] == 'A') && chars[i] == 'u') {
+                    chars[i - 1] = if (chars[i - 1] == 'A') 'Ä' else 'ä'
+                } else {
+                    chars[i] = replacement
+                }
+                return String(chars)
+            }
+        }
+        return word
+    }
 }
 
 enum class LearnSectionType(val badgeLabel: String) {
-    DIALOGUE("Dialog & Hören"),
-    READING("Lesetext"),
-    GRAMMAR("Grammatik"),
-    REDEMITTEL("Redemittel & Gut gesagt"),
-    AUSSPRACHE("Aussprache"),
-    LANDESKUNDE("Landeskunde D-A-CH"),
-    NETZWERK_WG("Die Netzwerk-WG"),
+    DIALOGUE("Dialogue & Listening"),
+    READING("Reading"),
+    GRAMMAR("Grammar"),
+    REDEMITTEL("Useful Phrases"),
+    AUSSPRACHE("Pronunciation"),
+    LANDESKUNDE("Culture (D-A-CH)"),
+    NETZWERK_WG("The Netzwerk Flatshare"),
 }
 
 data class DialogueLine(
@@ -75,11 +142,11 @@ data class LearnSection(
 )
 
 enum class ExerciseType(val displayLabel: String) {
-    MULTIPLE_CHOICE("Auswahl"),
-    TRUE_FALSE("Richtig / Falsch"),
-    FILL_IN_BLANK("Lückentext"),
-    MATCHING("Zuordnung"),
-    WORD_SORT("Satzbau"),
+    MULTIPLE_CHOICE("Multiple Choice"),
+    TRUE_FALSE("True / False"),
+    FILL_IN_BLANK("Fill in the Blank"),
+    MATCHING("Matching"),
+    WORD_SORT("Sentence Order"),
 }
 
 data class MatchingPair(
@@ -157,10 +224,10 @@ data class IrregularVerbRow(
 )
 
 enum class ExamSkillArea(val title: String, val subtitle: String) {
-    HOEREN("Hören", "Listening comprehension (Teil 1–3)"),
-    LESEN("Lesen", "Reading comprehension (Teil 1–3)"),
-    SCHREIBEN("Schreiben", "Form & short message (Teil 1–2)"),
-    SPRECHEN("Sprechen", "Intro, requests & questions (Teil 1–3)"),
+    HOEREN("Listening", "Audio comprehension (Parts 1–3)"),
+    LESEN("Reading", "Texts, ads & signs (Parts 1–3)"),
+    SCHREIBEN("Writing", "Form & short message (Parts 1–2)"),
+    SPRECHEN("Speaking", "Intro, cards & requests (Parts 1–3)"),
 }
 
 data class ExamTaskQuestion(

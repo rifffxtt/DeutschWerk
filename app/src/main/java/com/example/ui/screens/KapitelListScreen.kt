@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,8 +69,8 @@ fun KapitelListScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         DeutschTopBar(
-            title = "Lernpfad A1",
-            subtitle = "12 Kapitel · Kursbuch & Übungsbuch",
+            title = "Learning Path",
+            subtitle = "12 Chapters · Textbook & Workbook",
             totalXp = progress.totalXp,
             currentStreak = progress.currentStreak,
         )
@@ -83,9 +82,8 @@ fun KapitelListScreen(
         ) {
             item {
                 Surface(
-                    shape = MaterialTheme.shapes.medium,
+                    shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 2.dp,
                     border = BorderStroke(0.8.dp, colors.hairline),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -99,7 +97,7 @@ fun KapitelListScreen(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.size(42.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -113,18 +111,18 @@ fun KapitelListScreen(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Grammatikübersicht & Verben",
+                                text = "Grammar Guide & Verbs",
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
-                                text = "75+ unregelmäßige Verben, Satzbau & Kurssprache",
+                                text = "75+ irregular verbs, word order & classroom phrases",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
+                            contentDescription = "Open Grammar Guide",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp),
                         )
@@ -185,12 +183,11 @@ private fun ChapterJourneyCard(
     } else 0f
 
     Surface(
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
         border = BorderStroke(
-            width = if (isCompleted) 1.2.dp else 0.8.dp,
-            color = if (isCompleted) colors.successText.copy(alpha = 0.5f) else colors.hairline,
+            width = if (isCompleted) 1.dp else 0.8.dp,
+            color = if (isCompleted) colors.successText.copy(alpha = 0.4f) else colors.hairline,
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -207,17 +204,17 @@ private fun ChapterJourneyCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (isCompleted) colors.successBg else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f),
-                    modifier = Modifier.size(50.dp),
+                    shape = RoundedCornerShape(13.dp),
+                    color = if (isCompleted) colors.successBg else MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         if (isCompleted) {
                             Icon(
                                 imageVector = Icons.Rounded.CheckCircle,
-                                contentDescription = "Abgeschlossen",
+                                contentDescription = "Completed",
                                 tint = colors.successText,
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(22.dp),
                             )
                         } else {
                             Text(
@@ -254,12 +251,12 @@ private fun ChapterJourneyCard(
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.size(34.dp),
+                    modifier = Modifier.size(32.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = "Kapitel öffnen",
+                            contentDescription = "Open chapter",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp),
                         )
@@ -267,9 +264,8 @@ private fun ChapterJourneyCard(
                 }
             }
 
-            // Dual slim separated tracks: Kursbuch vs Übungsbuch
             Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -278,7 +274,7 @@ private fun ChapterJourneyCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "Lernen (KB)",
+                            text = "Learn (KB)",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -307,7 +303,7 @@ private fun ChapterJourneyCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "Üben (ÜB)",
+                            text = "Practice (ÜB)",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -346,9 +342,9 @@ private fun PlattformReviewCard(
     var expanded by remember(plattform.id) { mutableStateOf(false) }
 
     Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = colors.warningBg.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, AccentAmber.copy(alpha = 0.4f)),
+        shape = RoundedCornerShape(18.dp),
+        color = colors.warningBg.copy(alpha = 0.45f),
+        border = BorderStroke(0.9.dp, AccentAmber.copy(alpha = 0.35f)),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("plattform_card_${plattform.id}"),
@@ -364,7 +360,7 @@ private fun PlattformReviewCard(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = AccentAmber.copy(alpha = 0.2f),
+                    color = AccentAmber.copy(alpha = 0.18f),
                     modifier = Modifier.size(38.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -372,7 +368,7 @@ private fun PlattformReviewCard(
                             imageVector = Icons.Rounded.Public,
                             contentDescription = null,
                             tint = AccentAmberDark,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(19.dp),
                         )
                     }
                 }
@@ -390,7 +386,7 @@ private fun PlattformReviewCard(
                 }
                 Icon(
                     imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                    contentDescription = if (expanded) "Einklappen" else "Ausklappen",
+                    contentDescription = if (expanded) "Collapse" else "Expand",
                     modifier = Modifier.size(22.dp),
                 )
             }

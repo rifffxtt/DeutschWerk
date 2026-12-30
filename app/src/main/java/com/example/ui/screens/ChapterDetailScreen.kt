@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +63,12 @@ import com.example.ui.components.PracticeExerciseCard
 import com.example.ui.components.SectionHeaderRow
 import com.example.ui.components.TtsSpeakerButton
 import com.example.ui.theme.LocalArticleColors
+
+private enum class PracticeFilter(val label: String) {
+    ALL("All"),
+    TODO("To Do"),
+    SOLVED("Solved"),
+}
 
 @Composable
 fun ChapterDetailScreen(
@@ -96,14 +103,13 @@ fun ChapterDetailScreen(
             onBackClick = onBack,
         )
 
-        // Luxury Segmented Pill Switcher (strict Kursbuch vs Übungsbuch separation)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 6.dp),
         ) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 border = BorderStroke(0.8.dp, colors.hairline),
                 modifier = Modifier.fillMaxWidth(),
@@ -115,30 +121,30 @@ fun ChapterDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     listOf(
-                        Triple(0, "Lernen (KB)", "chapter_tab_learn"),
-                        Triple(1, "Üben (ÜB)", "chapter_tab_practice"),
-                        Triple(2, "Check & Buch", "chapter_tab_pages"),
+                        Triple(0, "Learn (KB)", "chapter_tab_learn"),
+                        Triple(1, "Practice (ÜB)", "chapter_tab_practice"),
+                        Triple(2, "Can-Do & Book", "chapter_tab_pages"),
                     ).forEach { (idx, label, tag) ->
                         val active = selectedTab == idx
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(10.dp),
                             color = if (active) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant,
-                            shadowElevation = if (active) 2.dp else 0.dp,
+                            shadowElevation = if (active) 1.dp else 0.dp,
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(10.dp))
                                 .clickable { selectedTab = idx }
                                 .testTag(tag),
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
                             ) {
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                                     color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -201,15 +207,15 @@ private fun LearnTabContent(
     ) {
         item {
             Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     SectionHeaderRow(
-                        eyebrow = "Kursbuch · ${chapter.kbPages}",
-                        title = "Lernziele",
-                        trailingText = "$learnDone/${chapter.learnSections.size} gelernt",
+                        eyebrow = "Textbook · ${chapter.kbPages}",
+                        title = "Learning Goals",
+                        trailingText = "$learnDone/${chapter.learnSections.size} done",
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     chapter.lernziele.forEach { goal ->
@@ -237,15 +243,15 @@ private fun LearnTabContent(
         item {
             Button(
                 onClick = onJumpToPractice,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 50.dp)
                     .testTag("go_to_ub_practice_button"),
             ) {
                 Text(
-                    text = "Weiter zu Üben (Übungsbuch ${chapter.ubPages})",
-                    fontWeight = FontWeight.Bold,
+                    text = "Continue to Practice (Workbook ${chapter.ubPages})",
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }
@@ -262,12 +268,11 @@ private fun LearnSectionCard(
 ) {
     val colors = LocalArticleColors.current
     Surface(
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
         border = BorderStroke(
-            1.dp,
-            if (isCompleted) colors.successText.copy(alpha = 0.4f) else colors.hairline,
+            0.9.dp,
+            if (isCompleted) colors.successText.copy(alpha = 0.35f) else colors.hairline,
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -283,13 +288,13 @@ private fun LearnSectionCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = RoundedCornerShape(7.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
                 ) {
                     Text(
                         text = "${section.sectionCode} · ${section.type.badgeLabel}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                     )
                 }
@@ -297,7 +302,7 @@ private fun LearnSectionCard(
                 if (isCompleted) {
                     Icon(
                         imageVector = Icons.Rounded.CheckCircle,
-                        contentDescription = "Gelernt",
+                        contentDescription = "Learned",
                         tint = colors.successText,
                         modifier = Modifier.size(20.dp),
                     )
@@ -366,7 +371,7 @@ private fun LearnSectionCard(
                                     utteranceKey = "dlg_${section.id}_$idx",
                                     activeUtteranceKey = activeUtteranceKey,
                                     onSpeak = onSpeakGerman,
-                                    contentDescription = "Dialogzeile anhören",
+                                    contentDescription = "Listen to dialogue line",
                                 )
                             }
                         }
@@ -424,7 +429,7 @@ private fun LearnSectionCard(
             if (!section.culturalNote.isNullOrBlank()) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = colors.warningBg.copy(alpha = 0.65f),
+                    color = colors.warningBg.copy(alpha = 0.55f),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -449,7 +454,7 @@ private fun LearnSectionCard(
             if (!section.strategyTip.isNullOrBlank()) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -486,7 +491,7 @@ private fun LearnSectionCard(
                     .testTag("complete_learn_${section.id}"),
             ) {
                 Text(
-                    text = if (isCompleted) "Gelernt ✓ (+20 XP erhalten)" else "Als gelernt markieren (+20 XP)",
+                    text = if (isCompleted) "Learned ✓ (+20 XP earned)" else "Mark as Learned (+20 XP)",
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -525,7 +530,7 @@ fun GrammarTableBlock(
             Column(modifier = rowMod) {
                 Row(
                     modifier = Modifier
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 10.dp, vertical = 7.dp),
                 ) {
                     table.headers.forEach { header ->
@@ -578,24 +583,79 @@ private fun PracticeTabContent(
     onSubmitPractice: (PracticeExercise, Boolean) -> Unit,
     onOpenBookPage: (BookPageRef) -> Unit,
 ) {
+    var filter by rememberSaveable(chapter.id) { mutableStateOf(PracticeFilter.ALL) }
+
     val solvedCount = chapter.practiceExercises.count {
         progress.exerciseProgressMap[it.id]?.isCorrect == true
     }
 
+    val filteredExercises = chapter.practiceExercises.filter { ex ->
+        val solved = progress.exerciseProgressMap[ex.id]?.isCorrect == true
+        when (filter) {
+            PracticeFilter.ALL -> true
+            PracticeFilter.TODO -> !solved
+            PracticeFilter.SOLVED -> solved
+        }
+    }
+
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         item {
             SectionHeaderRow(
-                eyebrow = "Übungsbuch · ${chapter.ubPages}",
-                title = "Interaktive Aufgaben",
-                trailingText = "$solvedCount / ${chapter.practiceExercises.size} gelöst",
+                eyebrow = "Workbook · ${chapter.ubPages}",
+                title = "Interactive Exercises",
+                trailingText = "$solvedCount / ${chapter.practiceExercises.size} solved",
             )
         }
 
-        items(chapter.practiceExercises, key = { it.id }) { exercise ->
+        item {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                PracticeFilter.entries.forEach { option ->
+                    val count = when (option) {
+                        PracticeFilter.ALL -> chapter.practiceExercises.size
+                        PracticeFilter.TODO -> chapter.practiceExercises.size - solvedCount
+                        PracticeFilter.SOLVED -> solvedCount
+                    }
+                    FilterChip(
+                        selected = filter == option,
+                        onClick = { filter = option },
+                        label = { Text("${option.label} ($count)") },
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("practice_filter_${option.name.lowercase()}"),
+                    )
+                }
+            }
+        }
+
+        if (filteredExercises.isEmpty()) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = if (filter == PracticeFilter.TODO) {
+                            "All exercises in this chapter are solved! Great job."
+                        } else {
+                            "No exercises match this filter yet."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(18.dp),
+                    )
+                }
+            }
+        }
+
+        items(filteredExercises, key = { it.id }) { exercise ->
             PracticeExerciseCard(
                 exercise = exercise,
                 savedProgress = progress.exerciseProgressMap[exercise.id],
@@ -610,9 +670,9 @@ private fun PracticeTabContent(
         if (chapter.embeddedPages.isNotEmpty()) {
             item {
                 SectionHeaderRow(
-                    eyebrow = "Original-Übungsbuch",
-                    title = "Eingebettete Buchseiten",
-                    trailingText = "Vergrößerbar",
+                    eyebrow = "Original Workbook",
+                    title = "Embedded Textbook Pages",
+                    trailingText = "Tap to zoom",
                 )
             }
             items(chapter.embeddedPages, key = { it.assetPath }) { page ->
@@ -640,16 +700,15 @@ private fun CheckAndPagesTabContent(
     ) {
         item {
             SectionHeaderRow(
-                eyebrow = "Selbstkontrolle",
-                title = "Das kann ich nach Kapitel ${chapter.id}",
+                eyebrow = "Self-Check",
+                title = "I can do this after Chapter ${chapter.id}",
             )
         }
 
         items(chapter.canDoChecklist, key = { it.id }) { item ->
             Surface(
-                shape = MaterialTheme.shapes.medium,
+                shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 2.dp,
                 border = BorderStroke(0.8.dp, colors.hairline),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -659,18 +718,18 @@ private fun CheckAndPagesTabContent(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = item.statementGerman,
+                            text = item.statementEnglish,
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = item.statementEnglish,
+                            text = item.statementGerman,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "„${item.exampleGerman}“",
+                            text = "\"${item.exampleGerman}\"",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -688,9 +747,9 @@ private fun CheckAndPagesTabContent(
 
         item {
             SectionHeaderRow(
-                eyebrow = "Original-Übungsbuch",
-                title = "Buchseiten (${chapter.ubPages})",
-                trailingText = "${chapter.embeddedPages.size} Seiten",
+                eyebrow = "Original Workbook",
+                title = "Book Pages (${chapter.ubPages})",
+                trailingText = "${chapter.embeddedPages.size} pages",
             )
         }
 

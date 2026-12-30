@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.curriculum.CurriculumProvider
 import com.example.data.repository.UserProgressSummary
 import com.example.ui.components.DeutschTopBar
@@ -62,8 +63,8 @@ fun GrammarAppendixScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         DeutschTopBar(
-            title = "Grammatik & Anhang",
-            subtitle = "Tabellen · 75+ Verben · Kurssprache",
+            title = "Grammar & Verbs",
+            subtitle = "Tables · 75+ Verbs · Classroom",
             totalXp = progress.totalXp,
             currentStreak = progress.currentStreak,
             onBackClick = onBack,
@@ -75,7 +76,7 @@ fun GrammarAppendixScreen(
                 .padding(horizontal = 16.dp, vertical = 6.dp),
         ) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 border = BorderStroke(0.8.dp, colors.hairline),
                 modifier = Modifier.fillMaxWidth(),
@@ -86,16 +87,16 @@ fun GrammarAppendixScreen(
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    listOf("Grammatik", "Verben (75+)", "Kurssprache").forEachIndexed { idx, label ->
+                    listOf("Grammar", "Verbs (75+)", "Classroom").forEachIndexed { idx, label ->
                         val active = selectedTab == idx
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(10.dp),
                             color = if (active) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant,
-                            shadowElevation = if (active) 2.dp else 0.dp,
+                            shadowElevation = if (active) 1.dp else 0.dp,
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(10.dp))
                                 .clickable { selectedTab = idx },
                         ) {
                             Box(
@@ -105,7 +106,7 @@ fun GrammarAppendixScreen(
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                                     color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -143,17 +144,17 @@ fun GrammarAppendixScreen(
                     OutlinedTextField(
                         value = verbQuery,
                         onValueChange = { verbQuery = it },
-                        placeholder = { Text("Verb suchen (z. B. fahren, essen, sein) …") },
+                        placeholder = { Text("Search verb (e.g. fahren, essen, sein)...") },
                         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
                         trailingIcon = {
                             if (verbQuery.isNotEmpty()) {
                                 IconButton(onClick = { verbQuery = "" }) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Löschen", modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Rounded.Close, contentDescription = "Clear", modifier = Modifier.size(20.dp))
                                 }
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surface,
                             unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -169,10 +170,11 @@ fun GrammarAppendixScreen(
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         items(filteredVerbs, key = { it.infinitive }) { verb ->
+                            val isSeparable = verb.infinitive.contains("|")
+                            val cleanVerb = verb.infinitive.replace("|", "")
                             Surface(
-                                shape = MaterialTheme.shapes.medium,
+                                shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.surface,
-                                shadowElevation = 1.dp,
                                 border = BorderStroke(0.8.dp, colors.hairline),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
@@ -183,10 +185,10 @@ fun GrammarAppendixScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         ) {
                                             Text(
-                                                text = verb.infinitive,
+                                                text = cleanVerb,
                                                 style = MaterialTheme.typography.titleSmall,
                                                 color = MaterialTheme.colorScheme.primary,
                                             )
@@ -195,10 +197,23 @@ fun GrammarAppendixScreen(
                                                 color = MaterialTheme.colorScheme.secondaryContainer,
                                             ) {
                                                 Text(
-                                                    text = "K${verb.chapterIntroduced}",
-                                                    style = MaterialTheme.typography.labelSmall,
+                                                    text = "Ch. ${verb.chapterIntroduced}",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                                 )
+                                            }
+                                            if (isSeparable) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(6.dp),
+                                                    color = colors.warningBg,
+                                                ) {
+                                                    Text(
+                                                        text = "Separable",
+                                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                                        color = colors.warningText,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                    )
+                                                }
                                             }
                                         }
                                         Spacer(modifier = Modifier.height(2.dp))
@@ -214,7 +229,7 @@ fun GrammarAppendixScreen(
                                         )
                                     }
                                     TtsSpeakerButton(
-                                        textToSpeak = "${verb.infinitive.replace("|", "")}, er ${verb.presentThird}, er ${verb.perfekt}",
+                                        textToSpeak = "$cleanVerb, er ${verb.presentThird}, er ${verb.perfekt}",
                                         utteranceKey = "verb_${verb.infinitive}",
                                         activeUtteranceKey = activeUtteranceKey,
                                         onSpeak = onSpeakGerman,
@@ -234,9 +249,8 @@ fun GrammarAppendixScreen(
                 ) {
                     items(CurriculumProvider.kurssprachePhrases.withIndex().toList(), key = { it.index }) { (idx, pair) ->
                         Surface(
-                            shape = MaterialTheme.shapes.medium,
+                            shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surface,
-                            shadowElevation = 1.dp,
                             border = BorderStroke(0.8.dp, colors.hairline),
                             modifier = Modifier.fillMaxWidth(),
                         ) {

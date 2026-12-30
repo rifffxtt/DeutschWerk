@@ -2,11 +2,15 @@ package com.example
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.example.audio.GermanTtsManager
 import com.example.data.curriculum.CurriculumProvider
 import com.example.data.model.ArticleGender
 import com.example.data.model.ExerciseType
+import com.example.data.model.VocabItem
+import com.example.data.model.WordType
 import com.example.data.repository.UserProgressSummary
 import com.example.viewmodel.ArenaGenerator
+import com.example.viewmodel.ArenaMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -21,7 +25,7 @@ import org.robolectric.annotation.Config
 class CurriculumAndProgressTest {
 
     @Test
-    fun `initial progress starts strictly at zero`() {
+    fun `initial progress and exam readiness breakdown start strictly at zero`() {
         val summary = UserProgressSummary()
         assertEquals(0, summary.totalXp)
         assertEquals(0, summary.currentStreak)
@@ -30,6 +34,79 @@ class CurriculumAndProgressTest {
         assertEquals(0, summary.completedExercisesCount)
         assertEquals(0, summary.masteredVocabCount)
         assertTrue(summary.completedLearnSectionKeys.isEmpty())
+
+        val b = summary.examBreakdown
+        assertEquals(0, b.overallPercent)
+        assertEquals(0, b.listeningPercent)
+        assertEquals(0, b.readingPercent)
+        assertEquals(0, b.writingPercent)
+        assertEquals(0, b.speakingPercent)
+        assertEquals(0, b.curriculumPercent)
+        assertEquals(0, b.vocabPercent)
+        assertEquals("Not Started", b.statusLabel)
+    }
+
+    @Test
+    fun `tts sanitizer strips dictionary plural suffixes and grammar tags`() {
+        assertEquals("die Flasche", GermanTtsManager.sanitizeForSpeech("die Flasche, -n"))
+        assertEquals("der Tag", GermanTtsManager.sanitizeForSpeech("der Tag, -e"))
+        assertEquals("das Handtuch", GermanTtsManager.sanitizeForSpeech("das Handtuch, \"-er"))
+        assertEquals("die Milch", GermanTtsManager.sanitizeForSpeech("die Milch (Sg.)"))
+        assertEquals("der Arzt", GermanTtsManager.sanitizeForSpeech("der Arzt / -in"))
+        assertEquals("in", GermanTtsManager.sanitizeForSpeech("in (+ D.)"))
+        assertEquals("ab, fahren", GermanTtsManager.sanitizeForSpeech("ab|fahren"))
+    }
+
+    @Test
+    fun `vocab readable plural and word type metadata work cleanly`() {
+        val flasche = VocabItem(
+            id = "t1",
+            chapterId = 1,
+            sectionRef = "1a",
+            german = "Flasche",
+            article = ArticleGender.DIE,
+            pluralForm = "-n",
+            english = "bottle",
+            wordType = WordType.NOUN,
+        )
+        assertEquals("die Flaschen", flasche.readablePlural)
+        assertEquals("Noun", flasche.wordType.label)
+
+        val handtuch = VocabItem(
+            id = "t2",
+            chapterId = 1,
+            sectionRef = "1a",
+            german = "Handtuch",
+            article = ArticleGender.DAS,
+            pluralForm = "\"-er",
+            english = "towel",
+            wordType = WordType.NOUN,
+        )
+        assertEquals("die Handtücher", handtuch.readablePlural)
+
+        val milch = VocabItem(
+            id = "t3",
+            chapterId = 4,
+            sectionRef = "1a",
+            german = "Milch",
+            article = ArticleGender.DIE,
+            pluralForm = "Sg.",
+            english = "milk",
+            wordType = WordType.NOUN,
+        )
+        assertEquals("Singular only", milch.readablePlural)
+
+        val fernsehen = VocabItem(
+            id = "t4",
+            chapterId = 11,
+            sectionRef = "7",
+            german = "fern|sehen",
+            article = ArticleGender.NONE,
+            english = "to watch TV",
+            wordType = WordType.VERB,
+        )
+        assertEquals("fernsehen", fernsehen.cleanGerman)
+        assertEquals("Verb", fernsehen.wordType.label)
     }
 
     @Test
@@ -54,7 +131,7 @@ class CurriculumAndProgressTest {
     }
 
     @Test
-    fun `glossar loads over 400 vocab items with valid article genders`() {
+    fun `glossar loads over 400 vocab items and all 6 arena modes generate valid questions`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val vocab = CurriculumProvider.loadVocabulary(context)
         assertTrue("Expected > 400 vocab items, got ${vocab.size}", vocab.size > 400)
@@ -62,12 +139,13 @@ class CurriculumAndProgressTest {
         assertTrue(vocab.any { it.article == ArticleGender.DIE })
         assertTrue(vocab.any { it.article == ArticleGender.DAS })
 
-        val blitz = ArenaGenerator.generateArticleBlitz(vocab, 12)
-        assertEquals(12, blitz.size)
-        val sentences = ArenaGenerator.generateSentenceBuilder(8)
-        assertEquals(8, sentences.size)
-        val boss = ArenaGenerator.generateBossQuiz(10)
-        assertEquals(10, boss.size)
+        assertEquals(6, ArenaMode.entries.size)
+        assertEquals(12, ArenaGenerator.generateArticleBlitz(vocab, 12).size)
+        assertEquals(8, ArenaGenerator.generateListeningLab(8).size)
+        assertEquals(10, ArenaGenerator.generateVerbTrainer(10).size)
+        assertEquals(10, ArenaGenerator.generateTranslationSprint(vocab, 10).size)
+        assertEquals(8, ArenaGenerator.generateSentenceBuilder(8).size)
+        assertEquals(10, ArenaGenerator.generateBossQuiz(10).size)
     }
 
     @Test
@@ -78,7 +156,21 @@ class CurriculumAndProgressTest {
                 ex.acceptedAnswers.forEach { answer ->
                     assertFalse(
                         "Exercise ${ex.id} audioPromptGerman must not reveal answer '$answer'",
-                        promptAudio.equals(answer, ignoreCase = true),
+                        promptAudio.equals(answer, ignoreCase = true) ||
+                            (ex.type == ExerciseType.WORD_SORT && promptAudio.contains(answer.removeSuffix("."), ignoreCase = true)),
+                    )
+                }
+            }
+            if (ex.type == ExerciseType.MATCHING) {
+                val spoilerPattern = Regex("\\((der|die|das|separable|inseparable[^)]*)\\)", RegexOption.IGNORE_CASE)
+                ex.matchingPairs.forEach { pair ->
+                    assertFalse(
+                        "Matching exercise ${ex.id} leaks hint in '${pair.right}'",
+                        spoilerPattern.containsMatchIn(pair.right),
+                    )
+                    assertFalse(
+                        "Matching exercise ${ex.id} leaks hint in '${pair.left}'",
+                        spoilerPattern.containsMatchIn(pair.left),
                     )
                 }
             }
@@ -92,5 +184,29 @@ class CurriculumAndProgressTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `listening lab and boss quiz hide transcripts and answers before submit`() {
+        val listening = ArenaGenerator.generateListeningLab(20)
+        assertTrue(listening.isNotEmpty())
+        listening.forEach { q ->
+            assertFalse(
+                "Listening Lab ${q.id} prompt must not equal audio script",
+                q.questionPrompt.equals(q.audioScriptGerman, ignoreCase = true),
+            )
+            assertFalse(
+                "Listening Lab ${q.id} prompt must not equal transcript",
+                q.questionPrompt.equals(q.transcriptGerman, ignoreCase = true),
+            )
+        }
+
+        val boss = ArenaGenerator.generateBossQuiz(50)
+        val bq4 = boss.firstOrNull { it.id == "bq_extra_4" }
+        assertNotNull(bq4)
+        assertFalse(
+            "bq_extra_4 audioPromptGerman must not speak 'zur'",
+            bq4!!.audioPromptGerman?.contains("zur", ignoreCase = true) == true,
+        )
     }
 }

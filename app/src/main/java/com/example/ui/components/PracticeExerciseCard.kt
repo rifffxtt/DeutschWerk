@@ -75,19 +75,19 @@ fun PracticeExerciseCard(
     val shuffledWordTiles = remember(exercise.id) { exercise.wordTiles.shuffled() }
     var chosenWordIndices by remember(exercise.id) { mutableStateOf(listOf<Int>()) }
 
-    val rightOptions = remember(exercise.id) { exercise.matchingPairs.map { it.right }.shuffled() }
-    var activeLeftIndex by remember(exercise.id) { mutableStateOf<Int?>(null) }
+    val rightOptions = remember(exercise.id) { exercise.matchingPairs.map { it.right }.distinct().shuffled() }
+    val isReusableRight = rightOptions.size < exercise.matchingPairs.size
+    var activeLeftIndex by remember(exercise.id) { mutableStateOf<Int?>(0) }
     var matchedAssignments by remember(exercise.id) { mutableStateOf(mapOf<Int, String>()) }
 
     Surface(
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
         border = BorderStroke(
-            width = 1.dp,
+            width = 0.9.dp,
             color = when {
-                submitted && isCorrectResult -> colors.successText.copy(alpha = 0.4f)
-                submitted && !isCorrectResult -> MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
+                submitted && isCorrectResult -> colors.successText.copy(alpha = 0.35f)
+                submitted && !isCorrectResult -> MaterialTheme.colorScheme.error.copy(alpha = 0.35f)
                 else -> colors.hairline
             },
         ),
@@ -102,19 +102,20 @@ fun PracticeExerciseCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                    shape = RoundedCornerShape(7.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
                 ) {
                     Text(
                         text = "${exercise.ubRef} · ${exercise.type.displayLabel}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                     )
                 }
                 if (savedProgress?.isCorrect == true) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(7.dp),
                         color = colors.successBg,
                     ) {
                         Row(
@@ -129,9 +130,10 @@ fun PracticeExerciseCard(
                                 modifier = Modifier.size(12.dp),
                             )
                             Text(
-                                text = "Gelöst",
+                                text = "Solved",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.successText,
+                                fontWeight = FontWeight.SemiBold,
                             )
                         }
                     }
@@ -143,7 +145,7 @@ fun PracticeExerciseCard(
                         utteranceKey = "prompt_${exercise.id}",
                         activeUtteranceKey = activeUtteranceKey,
                         onSpeak = onSpeakGerman,
-                        contentDescription = "Aufgabe vorlesen (ohne Lösung)",
+                        contentDescription = "Read prompt (no answer)",
                         testTag = "exercise_prompt_audio_${exercise.id}",
                     )
                 }
@@ -175,29 +177,27 @@ fun PracticeExerciseCard(
 
             when (exercise.type) {
                 ExerciseType.MULTIPLE_CHOICE, ExerciseType.TRUE_FALSE -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         exercise.options.forEachIndexed { idx, opt ->
                             val isChosen = selectedOption == opt
                             val isAccepted = exercise.acceptedAnswers.any { it.equals(opt, ignoreCase = true) }
                             val bg = when {
                                 submitted && isAccepted -> colors.successBg
                                 submitted && isChosen && !isAccepted -> MaterialTheme.colorScheme.errorContainer
-                                isChosen -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-                                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                            }
-                            val border = when {
-                                submitted && isAccepted -> BorderStroke(1.5.dp, colors.successText)
-                                submitted && isChosen && !isAccepted -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.error)
-                                isChosen -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-                                else -> BorderStroke(0.8.dp, colors.hairline)
+                                isChosen -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                             }
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = bg,
-                                border = border,
+                                border = if (isChosen && !submitted) {
+                                    BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary)
+                                } else {
+                                    null
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 50.dp)
+                                    .heightIn(min = 48.dp)
                                     .clickable(enabled = !submitted) { selectedOption = opt }
                                     .testTag("ex_${exercise.id}_opt_$idx"),
                             ) {
@@ -209,7 +209,7 @@ fun PracticeExerciseCard(
                                     Box(
                                         contentAlignment = Alignment.Center,
                                         modifier = Modifier
-                                            .size(22.dp)
+                                            .size(20.dp)
                                             .clip(CircleShape)
                                             .background(
                                                 when {
@@ -224,7 +224,7 @@ fun PracticeExerciseCard(
                                                 imageVector = Icons.Rounded.Check,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.onPrimary,
-                                                modifier = Modifier.size(14.dp),
+                                                modifier = Modifier.size(13.dp),
                                             )
                                         }
                                     }
@@ -264,7 +264,7 @@ fun PracticeExerciseCard(
                     OutlinedTextField(
                         value = blankInput,
                         onValueChange = { if (!submitted) blankInput = it },
-                        label = { Text("Ihre Antwort eingeben") },
+                        label = { Text("Enter your answer") },
                         singleLine = true,
                         enabled = !submitted,
                         shape = RoundedCornerShape(14.dp),
@@ -305,18 +305,17 @@ fun PracticeExerciseCard(
 
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                        border = BorderStroke(0.8.dp, colors.hairline),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 60.dp),
+                            .heightIn(min = 58.dp),
                     ) {
                         Box(
                             contentAlignment = Alignment.CenterStart,
                             modifier = Modifier.padding(14.dp),
                         ) {
                             Text(
-                                text = builtSentence.ifBlank { "Tippen Sie die Wortkacheln in der richtigen Reihenfolge an …" },
+                                text = builtSentence.ifBlank { "Tap word tiles in the correct order..." },
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = if (builtSentence.isBlank()) {
                                     MaterialTheme.colorScheme.onSurfaceVariant
@@ -340,13 +339,12 @@ fun PracticeExerciseCard(
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = if (isUsed) {
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                                 } else {
                                     MaterialTheme.colorScheme.surface
                                 },
-                                shadowElevation = if (isUsed) 0.dp else 1.dp,
                                 border = BorderStroke(
-                                    1.dp,
+                                    0.9.dp,
                                     if (isUsed) MaterialTheme.colorScheme.primary else colors.hairline,
                                 ),
                                 modifier = Modifier
@@ -398,7 +396,7 @@ fun PracticeExerciseCard(
 
                 ExerciseType.MATCHING -> {
                     Text(
-                        text = "Links wählen, dann rechts zuordnen:",
+                        text = "Select a left item, then tap its match below:",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -413,13 +411,14 @@ fun PracticeExerciseCard(
                                 color = when {
                                     submitted && assignedRight == pair.right -> colors.successBg
                                     submitted && assignedRight != null -> MaterialTheme.colorScheme.errorContainer
-                                    isSelectedLeft -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
-                                    else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                    isSelectedLeft -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                                    else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                 },
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isSelectedLeft) MaterialTheme.colorScheme.primary else colors.hairline,
-                                ),
+                                border = if (isSelectedLeft) {
+                                    BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary)
+                                } else {
+                                    null
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
@@ -438,7 +437,7 @@ fun PracticeExerciseCard(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = assignedRight ?: "Tippen …",
+                                        text = assignedRight ?: "Tap...",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.SemiBold,
@@ -455,11 +454,11 @@ fun PracticeExerciseCard(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             rightOptions.forEach { rightText ->
-                                val alreadyUsed = rightText in matchedAssignments.values
+                                val alreadyUsed = !isReusableRight && rightText in matchedAssignments.values
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
                                     color = if (alreadyUsed) {
-                                        MaterialTheme.colorScheme.surfaceVariant
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                                     } else {
                                         MaterialTheme.colorScheme.secondaryContainer
                                     },
@@ -467,9 +466,10 @@ fun PracticeExerciseCard(
                                         .minimumInteractiveComponentSize()
                                         .clickable(enabled = activeLeftIndex != null) {
                                             val targetIdx = activeLeftIndex ?: return@clickable
-                                            matchedAssignments = matchedAssignments + (targetIdx to rightText)
+                                            val nextAssignments = matchedAssignments + (targetIdx to rightText)
+                                            matchedAssignments = nextAssignments
                                             activeLeftIndex = (0 until exercise.matchingPairs.size)
-                                                .firstOrNull { it !in matchedAssignments.keys && it != targetIdx }
+                                                .firstOrNull { it !in nextAssignments.keys }
                                         },
                                 ) {
                                     Text(
@@ -525,7 +525,7 @@ fun PracticeExerciseCard(
                                     modifier = Modifier.size(20.dp),
                                 )
                                 Text(
-                                    text = if (isCorrectResult) "Ausgezeichnet! +15 XP" else "Nicht ganz richtig",
+                                    text = if (isCorrectResult) "Excellent! +15 XP" else "Not quite right",
                                     style = MaterialTheme.typography.titleSmall,
                                     color = if (isCorrectResult) colors.successText else MaterialTheme.colorScheme.onErrorContainer,
                                 )
@@ -533,7 +533,7 @@ fun PracticeExerciseCard(
                             Spacer(modifier = Modifier.height(6.dp))
                             if (!isCorrectResult && exercise.acceptedAnswers.isNotEmpty()) {
                                 Text(
-                                    text = "Lösung: ${exercise.acceptedAnswers.first()}",
+                                    text = "Answer: ${exercise.acceptedAnswers.first()}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -563,7 +563,7 @@ fun PracticeExerciseCard(
                                         modifier = Modifier.size(18.dp),
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Lösung anhören")
+                                    Text("Listen to answer")
                                 }
                             }
                         }
@@ -585,7 +585,7 @@ fun PracticeExerciseCard(
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Buchseite öffnen (${matchingPage.pageLabel})")
+                            Text("Open textbook page (${matchingPage.pageLabel})")
                         }
                     }
                 }
@@ -612,13 +612,18 @@ private fun ExerciseActionRow(
                 onClick = onSubmit,
                 enabled = canSubmit,
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                ),
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .testTag("ex_${exerciseId}_submit"),
             ) {
-                Text("Antwort prüfen", fontWeight = FontWeight.SemiBold)
+                Text("Check Answer", fontWeight = FontWeight.SemiBold)
             }
         } else {
             OutlinedButton(
@@ -634,7 +639,7 @@ private fun ExerciseActionRow(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Nochmal üben")
+                Text("Try Again")
             }
         }
     }

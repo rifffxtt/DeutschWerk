@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -26,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Bolt
@@ -39,6 +41,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,6 +49,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -65,6 +71,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.example.data.model.ArticleGender
 import com.example.data.model.BookPageRef
+import com.example.data.model.WordType
+import com.example.data.repository.ExamReadinessBreakdown
 import com.example.ui.theme.AccentAmber
 import com.example.ui.theme.AccentAmberDark
 import com.example.ui.theme.ChampagneGold
@@ -79,6 +87,8 @@ fun DeutschTopBar(
     totalXp: Int,
     currentStreak: Int,
     onBackClick: (() -> Unit)? = null,
+    showStatsPill: Boolean = true,
+    trailingAction: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalArticleColors.current
@@ -98,7 +108,6 @@ fun DeutschTopBar(
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 1.dp,
                     border = BorderStroke(0.8.dp, colors.hairline),
                 ) {
                     IconButton(
@@ -107,17 +116,17 @@ fun DeutschTopBar(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Zurück",
+                            contentDescription = "Back",
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(21.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
             } else {
                 Surface(
-                    shape = RoundedCornerShape(13.dp),
-                    shadowElevation = 3.dp,
-                    modifier = Modifier.size(42.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.size(40.dp),
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.app_monogram_logo_1798613306243),
@@ -139,7 +148,7 @@ fun DeutschTopBar(
                             letterSpacing = 0.9.sp,
                             fontSize = 10.sp,
                         ),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -153,59 +162,63 @@ fun DeutschTopBar(
                 )
             }
 
-            // Unified glass-style Streak + XP status capsule
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 1.dp,
-                border = BorderStroke(0.8.dp, colors.hairline),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+            if (showStatsPill) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(0.8.dp, colors.hairline),
                 ) {
                     Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.LocalFireDepartment,
-                            contentDescription = "Streak",
-                            tint = AccentAmberDark,
-                            modifier = Modifier.size(15.dp),
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocalFireDepartment,
+                                contentDescription = "Streak",
+                                tint = AccentAmberDark,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Text(
+                                text = "$currentStreak",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(14.dp)
+                                .background(colors.hairline),
                         )
-                        Text(
-                            text = "$currentStreak",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(14.dp)
-                            .background(colors.hairline),
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Bolt,
-                            contentDescription = "XP",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Text(
-                            text = "$totalXp",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Bolt,
+                                contentDescription = "XP",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Text(
+                                text = "$totalXp",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
                 }
+            }
+
+            if (trailingAction != null) {
+                trailingAction()
             }
         }
     }
@@ -218,7 +231,7 @@ fun TtsSpeakerButton(
     activeUtteranceKey: String?,
     onSpeak: (String, String) -> Unit,
     modifier: Modifier = Modifier,
-    contentDescription: String = "Auf Deutsch anhören",
+    contentDescription: String = "Listen in German",
     testTag: String? = null,
 ) {
     val isPlaying = activeUtteranceKey == utteranceKey
@@ -226,7 +239,7 @@ fun TtsSpeakerButton(
         targetValue = if (isPlaying) {
             MaterialTheme.colorScheme.tertiaryContainer
         } else {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+            MaterialTheme.colorScheme.surfaceVariant
         },
         label = "tts_bg",
     )
@@ -266,29 +279,313 @@ fun ArticleTagChip(
         ArticleGender.DER -> Triple(colors.derBg, colors.derText, "der")
         ArticleGender.DIE -> Triple(colors.dieBg, colors.dieText, "die")
         ArticleGender.DAS -> Triple(colors.dasBg, colors.dasText, "das")
-        ArticleGender.PLURAL -> Triple(colors.dieBg, colors.dieText, "die (Pl.)")
+        ArticleGender.PLURAL -> Triple(colors.dieBg, colors.dieText, "die (pl.)")
         ArticleGender.NONE -> Triple(colors.otherBg, colors.otherText, "")
     }
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(7.dp),
         color = bg,
         modifier = modifier,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelSmall,
             color = fg,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
         )
+    }
+}
+
+@Composable
+fun WordTypeChip(
+    wordType: WordType,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = modifier,
+    ) {
+        Text(
+            text = wordType.label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium,
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
+fun A1ExamReadinessCard(
+    breakdown: ExamReadinessBreakdown,
+    onOpenExams: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalArticleColors.current
+    val isPassReached = breakdown.overallPercent >= 60
+    val statusBg = when {
+        isPassReached -> colors.successBg
+        breakdown.overallPercent > 0 -> colors.warningBg
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val statusFg = when {
+        isPassReached -> colors.successText
+        breakdown.overallPercent > 0 -> colors.warningText
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val progressColor = if (isPassReached) colors.successText else MaterialTheme.colorScheme.primary
+
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(0.8.dp, colors.hairline),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("a1_readiness_card"),
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "GOETHE-ZERTIFIKAT A1",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            letterSpacing = 1.0.sp,
+                            fontSize = 10.sp,
+                        ),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Exam Readiness",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = statusBg,
+                    ) {
+                        Text(
+                            text = breakdown.statusLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = statusFg,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = "${breakdown.overallPercent}%",
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 36.sp,
+                    ),
+                    color = if (isPassReached) colors.successText else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // Slim progress bar with visible 60% official pass threshold marker
+            val trackColor = MaterialTheme.colorScheme.surfaceVariant
+            val markerColor = AccentAmberDark
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(16.dp),
+            ) {
+                val barHeight = 8.dp.toPx()
+                val topY = (size.height - barHeight) / 2f
+                val corner = CornerRadius(barHeight / 2f, barHeight / 2f)
+
+                drawRoundRect(
+                    color = trackColor,
+                    topLeft = Offset(0f, topY),
+                    size = Size(size.width, barHeight),
+                    cornerRadius = corner,
+                )
+
+                val fillWidth = (breakdown.overallPercent.coerceIn(0, 100) / 100f) * size.width
+                if (fillWidth > 0f) {
+                    drawRoundRect(
+                        color = progressColor,
+                        topLeft = Offset(0f, topY),
+                        size = Size(fillWidth.coerceAtLeast(barHeight), barHeight),
+                        cornerRadius = corner,
+                    )
+                }
+
+                // Official 60% pass mark vertical indicator
+                val markX = size.width * 0.60f
+                drawLine(
+                    color = markerColor,
+                    start = Offset(markX, 0f),
+                    end = Offset(markX, size.height),
+                    strokeWidth = 2.5.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "0%",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "60% official pass mark",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AccentAmberDark,
+                )
+                Text(
+                    text = "100%",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Clean 2-column skill bars
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    ReadinessSkillBar("Listening", breakdown.listeningPercent, Modifier.weight(1f))
+                    ReadinessSkillBar("Reading", breakdown.readingPercent, Modifier.weight(1f))
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    ReadinessSkillBar("Writing", breakdown.writingPercent, Modifier.weight(1f))
+                    ReadinessSkillBar("Speaking", breakdown.speakingPercent, Modifier.weight(1f))
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(0.8.dp)
+                    .background(colors.hairline),
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Curriculum ${breakdown.curriculumPercent}%  ·  Vocabulary ${breakdown.vocabPercent}%",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = breakdown.nextMilestoneHint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            if (onOpenExams != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                TextButton(
+                    onClick = onOpenExams,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("readiness_open_exams_button"),
+                ) {
+                    Text(
+                        text = "Open Mock Exams",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadinessSkillBar(
+    label: String,
+    percent: Int,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalArticleColors.current
+    val fillColor = when {
+        percent >= 60 -> colors.successText
+        percent > 0 -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.outline
+    }
+    Column(modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                text = "$percent%",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (percent >= 60) colors.successText else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        Spacer(modifier = Modifier.height(5.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(5.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            if (percent > 0) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth((percent.coerceIn(0, 100) / 100f))
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(fillColor),
+                )
+            }
+        }
     }
 }
 
 @Composable
 fun ReadinessRing(
     percent: Int,
-    size: Dp = 94.dp,
-    strokeWidth: Dp = 9.dp,
+    size: Dp = 90.dp,
+    strokeWidth: Dp = 8.dp,
     trackColor: Color = Color.White.copy(alpha = 0.16f),
     progressColor: Color = AccentAmber,
     textColor: Color = Color.White,
@@ -330,7 +627,7 @@ fun ReadinessRing(
             Text(
                 text = "GOETHE A1",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 9.sp,
+                    fontSize = 8.5.sp,
                     letterSpacing = 0.8.sp,
                 ),
                 color = textColor.copy(alpha = 0.72f),
@@ -354,7 +651,7 @@ fun UmlautHelperRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "Umlaute",
+            text = "Umlauts",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -408,9 +705,8 @@ fun EmbeddedBookPageCard(
     val bmp = loadAssetBitmap(pageRef.assetPath)
     val colors = LocalArticleColors.current
     Surface(
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
         border = BorderStroke(0.8.dp, colors.hairline),
         modifier = modifier
             .fillMaxWidth()
@@ -425,7 +721,7 @@ fun EmbeddedBookPageCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
+                    color = MaterialTheme.colorScheme.surfaceVariant,
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.MenuBook,
@@ -454,7 +750,7 @@ fun EmbeddedBookPageCard(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.ZoomIn,
-                        contentDescription = "Seite vergrößern",
+                        contentDescription = "Zoom page",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
                             .padding(8.dp)
@@ -484,7 +780,7 @@ fun EmbeddedBookPageCard(
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
                     Text(
-                        text = "Buchseite wird geladen …",
+                        text = "Loading textbook page...",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -534,7 +830,7 @@ fun BookPageLightboxDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Schließen",
+                            contentDescription = "Close",
                             modifier = Modifier.size(22.dp),
                         )
                     }

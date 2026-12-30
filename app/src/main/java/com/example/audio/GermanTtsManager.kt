@@ -30,7 +30,7 @@ class GermanTtsManager(context: Context) : TextToSpeech.OnInitListener {
             }
             if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
                 _isReady.value = false
-                _statusMessage.value = "German TTS voice data not installed on this device."
+                _statusMessage.value = "German Text-to-Speech voice data is not installed on this device."
             } else {
                 engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {
@@ -61,7 +61,7 @@ class GermanTtsManager(context: Context) : TextToSpeech.OnInitListener {
             }
         } else {
             _isReady.value = false
-            _statusMessage.value = "Text-to-Speech engine unavailable."
+            _statusMessage.value = "Text-to-Speech engine is unavailable."
         }
     }
 
@@ -98,12 +98,31 @@ class GermanTtsManager(context: Context) : TextToSpeech.OnInitListener {
         _activeUtteranceKey.value = null
     }
 
-    private fun sanitizeForSpeech(raw: String): String {
-        return raw
-            .replace(Regex("_{2,}"), " ... ")
-            .replace("|", "")
-            .replace("(+ D.)", "")
-            .replace("(+ A.)", "")
-            .trim()
+    companion object {
+        /**
+         * Strips dictionary plural suffixes (-e, -n, "-er, "-, etc.), grammar tags,
+         * gender abbreviations, and pipe markers so Android TTS only speaks natural German.
+         */
+        fun sanitizeForSpeech(raw: String): String {
+            return raw
+                // Remove dictionary plural endings like ", -e", ", -n", ", \"-er", ", \"-", "-se", "-nen"
+                .replace(Regex(",\\s*\"?-(?:nen|en|er|se|e|n|s)?(?=\\s|$|[|/;])"), "")
+                .replace(Regex("\\s+\"?-(?:nen|en|er|se|e|n|s)\\b"), "")
+                // Remove feminine suffix shorthand like " / -in" or "/ -in"
+                .replace(Regex("\\s*/\\s*-(?:in|nen)\\b"), "")
+                // Remove standalone grammar annotations
+                .replace(Regex("\\((?:Sg\\.|Pl\\.|\\+\\s*[DA]\\.|m/f|m\\.|f\\.|n\\.|formell|informell|Prät:[^)]*)\\)"), "")
+                .replace("(+ D.)", "")
+                .replace("(+ A.)", "")
+                // Remove separable verb bar and phrase dividers
+                .replace("|", ", ")
+                .replace(" / ", ", ")
+                .replace(Regex("_{2,}"), " ... ")
+                .replace(Regex("\\s+"), " ")
+                .replace(Regex(",\\s*,"), ",")
+                .trim()
+                .trimEnd(',')
+                .trim()
+        }
     }
 }

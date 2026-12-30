@@ -70,6 +70,7 @@ import com.example.ui.screens.KapitelListScreen
 import com.example.ui.screens.MockExamHubScreen
 import com.example.ui.screens.MockExamRunnerScreen
 import com.example.ui.screens.ProfilScreen
+import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.WortschatzScreen
 import com.example.ui.theme.DeutschA1Theme
 import com.example.ui.theme.LocalArticleColors
@@ -85,6 +86,7 @@ private object NavRoutes {
     const val EXAMS_HUB = "exams"
     const val EXAM_RUNNER = "exam/{examId}"
     const val APPENDIX = "appendix"
+    const val SETTINGS = "settings"
 
     fun chapterDetail(id: Int) = "chapter/$id"
     fun examRunner(id: String) = "exam/$id"
@@ -98,11 +100,11 @@ private data class TopTabDestination(
 )
 
 private val topTabs = listOf(
-    TopTabDestination(NavRoutes.HEUTE, "Heute", Icons.Rounded.Home, Icons.Outlined.Home),
-    TopTabDestination(NavRoutes.KAPITEL, "Kapitel", Icons.AutoMirrored.Rounded.MenuBook, Icons.AutoMirrored.Outlined.MenuBook),
-    TopTabDestination(NavRoutes.WORTSCHATZ, "Wortschatz", Icons.Rounded.Translate, Icons.Outlined.Translate),
+    TopTabDestination(NavRoutes.HEUTE, "Today", Icons.Rounded.Home, Icons.Outlined.Home),
+    TopTabDestination(NavRoutes.KAPITEL, "Chapters", Icons.AutoMirrored.Rounded.MenuBook, Icons.AutoMirrored.Outlined.MenuBook),
+    TopTabDestination(NavRoutes.WORTSCHATZ, "Vocab", Icons.Rounded.Translate, Icons.Outlined.Translate),
     TopTabDestination(NavRoutes.ARENA, "Arena", Icons.Rounded.EmojiEvents, Icons.Outlined.EmojiEvents),
-    TopTabDestination(NavRoutes.PROFIL, "Profil", Icons.Rounded.Person, Icons.Outlined.Person),
+    TopTabDestination(NavRoutes.PROFIL, "Profile", Icons.Rounded.Person, Icons.Outlined.Person),
 )
 
 class MainActivity : ComponentActivity() {
@@ -202,7 +204,7 @@ private fun DeutschA1AppShell(viewModel: MainViewModel) {
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = MaterialTheme.colorScheme.primary,
                                         selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f),
+                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     ),
@@ -314,7 +316,11 @@ private fun DeutschA1AppShell(viewModel: MainViewModel) {
                         composable(NavRoutes.WORTSCHATZ) {
                             val filtered = remember(
                                 uiState.vocabulary,
-                                wortschatzFilter,
+                                wortschatzFilter.query,
+                                wortschatzFilter.selectedChapter,
+                                wortschatzFilter.articleFilter,
+                                wortschatzFilter.selectedTheme,
+                                wortschatzFilter.bookmarkedOnly,
                                 uiState.progress.vocabMasteryMap,
                             ) {
                                 viewModel.filteredVocabulary()
@@ -329,7 +335,10 @@ private fun DeutschA1AppShell(viewModel: MainViewModel) {
                                 onSelectChapter = viewModel::selectVocabChapter,
                                 onSelectArticle = viewModel::selectArticleFilter,
                                 onToggleBookmarkedOnly = viewModel::toggleBookmarkedOnly,
-                                onToggleFlashcards = viewModel::toggleFlashcardMode,
+                                onSelectStudyMode = viewModel::selectVocabStudyMode,
+                                onStartQuickQuiz = viewModel::startVocabQuickQuiz,
+                                onAnswerQuickQuiz = viewModel::answerVocabQuickQuiz,
+                                onNextQuickQuiz = viewModel::nextVocabQuickQuiz,
                                 onFlipFlashcard = viewModel::flipFlashcard,
                                 onStepFlashcard = viewModel::stepFlashcard,
                                 onCycleMastery = viewModel::cycleVocabMastery,
@@ -350,7 +359,7 @@ private fun DeutschA1AppShell(viewModel: MainViewModel) {
                                 onToggleSentenceToken = viewModel::toggleSentenceToken,
                                 onClearSentenceTokens = viewModel::clearSentenceTokens,
                                 onSubmitSentence = viewModel::submitSentenceBuilder,
-                                onSubmitBossOption = viewModel::submitBossQuizOption,
+                                onSubmitOption = viewModel::submitArenaOption,
                                 onAdvanceQuestion = viewModel::advanceArenaQuestion,
                                 onSpeakGerman = viewModel::speakGerman,
                             )
@@ -360,12 +369,34 @@ private fun DeutschA1AppShell(viewModel: MainViewModel) {
                             ProfilScreen(
                                 progress = uiState.progress,
                                 totalVocabCount = uiState.vocabulary.size,
+                                onOpenSettings = {
+                                    viewModel.stopSpeech()
+                                    navController.navigate(NavRoutes.SETTINGS)
+                                },
+                                onOpenExamsHub = {
+                                    viewModel.stopSpeech()
+                                    navController.navigate(NavRoutes.EXAMS_HUB)
+                                },
+                                onOpenAppendix = {
+                                    viewModel.stopSpeech()
+                                    navController.navigate(NavRoutes.APPENDIX)
+                                },
+                            )
+                        }
+
+                        composable(NavRoutes.SETTINGS) {
+                            SettingsScreen(
+                                progress = uiState.progress,
                                 ttsReady = uiState.ttsReady,
                                 ttsStatusMessage = uiState.ttsStatusMessage,
+                                onBack = {
+                                    viewModel.stopSpeech()
+                                    navController.popBackStack()
+                                },
                                 onSaveSettings = viewModel::updateProfileSettings,
                                 onTestTts = {
                                     viewModel.speakGerman(
-                                        "Guten Tag! Willkommen bei DeutschWerk. Viel Erfolg beim Lernen!",
+                                        "Guten Tag! Willkommen bei DeutschWerk. Viel Erfolg beim Deutschlernen!",
                                         "profile_test_tts",
                                     )
                                 },

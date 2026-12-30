@@ -23,30 +23,45 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 enum class VocabArticleFilter(val label: String) {
-    ALL("Alle"),
+    ALL("All"),
     DER("der"),
     DIE("die"),
     DAS("das"),
-    OTHER("Verben & mehr"),
+    OTHER("Verbs & More"),
+}
+
+enum class VocabStudyMode(val label: String) {
+    BROWSE("Browse"),
+    FLASHCARDS("Flashcards"),
+    QUICK_QUIZ("Quick Quiz"),
 }
 
 data class WortschatzUiState(
     val query: String = "",
-    val selectedChapter: Int = 0, // 0 = Alle Kapitel
+    val selectedChapter: Int = 0, // 0 = All Chapters
     val articleFilter: VocabArticleFilter = VocabArticleFilter.ALL,
-    val selectedTheme: String = "Alle",
+    val selectedTheme: String = "All",
     val bookmarkedOnly: Boolean = false,
-    val flashcardMode: Boolean = false,
+    val studyMode: VocabStudyMode = VocabStudyMode.BROWSE,
     val flashcardIndex: Int = 0,
     val flashcardRevealed: Boolean = false,
+    val quizQuestions: List<TranslationSprintQuestion> = emptyList(),
+    val quizIndex: Int = 0,
+    val quizSelectedOption: Int? = null,
+    val quizCorrectCount: Int = 0,
+    val quizFinished: Boolean = false,
 )
 
 data class ArenaSessionState(
     val activeMode: ArenaMode? = null,
     val articleQuestions: List<ArticleBlitzQuestion> = emptyList(),
+    val listeningQuestions: List<ListeningLabQuestion> = emptyList(),
+    val verbQuestions: List<VerbTrainerQuestion> = emptyList(),
+    val translationQuestions: List<TranslationSprintQuestion> = emptyList(),
     val sentenceQuestions: List<SentenceBuilderQuestion> = emptyList(),
     val bossQuestions: List<BossQuizQuestion> = emptyList(),
     val currentIndex: Int = 0,
+    val selectedOptionIndex: Int? = null,
     val selectedTokens: List<Int> = emptyList(),
     val answerSubmitted: Boolean = false,
     val lastAnswerCorrect: Boolean? = null,
@@ -59,6 +74,9 @@ data class ArenaSessionState(
     val totalQuestions: Int
         get() = when (activeMode) {
             ArenaMode.ARTICLE_BLITZ -> articleQuestions.size
+            ArenaMode.LISTENING_LAB -> listeningQuestions.size
+            ArenaMode.VERB_TRAINER -> verbQuestions.size
+            ArenaMode.TRANSLATION_SPRINT -> translationQuestions.size
             ArenaMode.SENTENCE_BUILDER -> sentenceQuestions.size
             ArenaMode.BOSS_QUIZ -> bossQuestions.size
             null -> 0
@@ -157,7 +175,7 @@ class MainViewModel(
         viewModelScope.launch {
             val xp = repository.markLearnSectionCompleted(chapterId, sectionId)
             if (xp > 0) {
-                _snackbarMessage.value = "+$xp XP · Kursbuch-Abschnitt abgeschlossen!"
+                _snackbarMessage.value = "+$xp XP · Lesson marked as learned"
             }
         }
     }
@@ -170,12 +188,12 @@ class MainViewModel(
                 isCorrect = isCorrect,
             )
             if (xp > 0) {
-                _snackbarMessage.value = "+$xp XP · Aufgabe richtig gelöst!"
+                _snackbarMessage.value = "+$xp XP · Exercise solved"
             }
         }
     }
 
-    // --- Wortschatz filters & mastery ---
+    // --- Vocabulary filters, study modes & mastery ---
 
     fun updateVocabQuery(query: String) {
         _wortschatzState.update { it.copy(query = query, flashcardIndex = 0, flashcardRevealed = false) }
@@ -197,8 +215,73 @@ class MainViewModel(
         _wortschatzState.update { it.copy(bookmarkedOnly = !it.bookmarkedOnly, flashcardIndex = 0, flashcardRevealed = false) }
     }
 
-    fun toggleFlashcardMode(enabled: Boolean) {
-        _wortschatzState.update { it.copy(flashcardMode = enabled, flashcardIndex = 0, flashcardRevealed = false) }
+    fun selectVocabStudyMode(mode: VocabStudyMode) {
+        stopSpeech()
+        if (mode == VocabStudyMode.QUICK_QUIZ) {
+            startVocabQuickQuiz()
+        } else {
+            _wortschatzState.update { it.copy(studyMode = mode, flashcardIndex = 0, flashcardRevealed = false) }
+        }
+    }
+
+    fun startVocabQuickQuiz() {
+        stopSpeech()
+        val source = filteredVocabulary().ifEmpty { uiState.value.vocabulary }
+        val generated = ArenaGenerator.generateTranslationSprint(source, count = 8)
+        _wortschatzState.update {
+            it.copy(
+                studyMode = VocabStudyMode.QUICK_QUIZ,
+                quizQuestions = generated,
+                quizIndex = 0,
+                quizSelectedOption = null,
+                quizCorrectCount = 0,
+                quizFinished = false,
+            )
+        }
+    }
+
+    fun answerVocabQuickQuiz(optionIndex: Int) {
+        val state = _wortschatzState.value
+        if (state.quizSelectedOption != null || state.quizFinished) return
+        val current = state.quizQuestions.getOrNull(state.quizIndex) ?: return
+        val isCorrect = optionIndex == current.correctIndex
+        _wortschatzState.update {
+            it.copy(
+                quizSelectedOption = optionIndex,
+                quizCorrectCount = it.quizCorrectCount + if (isCorrect) 1 else 0,
+            )
+        }
+    }
+
+    fun nextVocabQuickQuiz() {
+        stopSpeech()
+        val state = _wortschatzState.value
+        val next = state.quizIndex + 1
+        if (next >= state.quizQuestions.size) {
+            val accuracy = if (state.quizQuestions.isNotEmpty()) {
+                (state.quizCorrectCount * 100) / state.quizQuestions.size
+            } else {
+                0
+            }
+            val earnedXp = state.quizCorrectCount * 10
+            _wortschatzState.update { it.copy(quizFinished = true) }
+            viewModelScope.launch {
+                repository.recordArenaResult(
+                    mode = "Vocab Quick Quiz",
+                    score = state.quizCorrectCount,
+                    maxCombo = state.quizCorrectCount,
+                    accuracyPercent = accuracy,
+                    xpEarned = earnedXp,
+                )
+            }
+            if (earnedXp > 0) {
+                _snackbarMessage.value = "+$earnedXp XP · Quick Quiz finished ($accuracy%)"
+            }
+        } else {
+            _wortschatzState.update {
+                it.copy(quizIndex = next, quizSelectedOption = null)
+            }
+        }
     }
 
     fun flipFlashcard() {
@@ -223,7 +306,7 @@ class MainViewModel(
         viewModelScope.launch {
             val xp = repository.setVocabMastery(item.id, item.chapterId, level)
             if (xp > 0) {
-                _snackbarMessage.value = "+$xp XP · Wort gemeistert: ${item.displayWithArticle}"
+                _snackbarMessage.value = "+$xp XP · Mastered: ${item.displayWithArticle}"
             }
         }
     }
@@ -247,9 +330,10 @@ class MainViewModel(
                 VocabArticleFilter.DAS -> item.article == ArticleGender.DAS
                 VocabArticleFilter.OTHER -> item.article == ArticleGender.NONE
             }
-            val matchTheme = filter.selectedTheme == "Alle" || item.themeCategory == filter.selectedTheme
+            val matchTheme = filter.selectedTheme == "All" || item.themeCategory == filter.selectedTheme
             val matchBookmark = !filter.bookmarkedOnly || (masteryMap[item.id]?.isBookmarked == true)
             val matchQuery = q.isEmpty() ||
+                item.cleanGerman.lowercase().contains(q) ||
                 item.german.lowercase().contains(q) ||
                 item.english.lowercase().contains(q) ||
                 item.exampleGerman.lowercase().contains(q) ||
@@ -258,7 +342,7 @@ class MainViewModel(
         }
     }
 
-    // --- Gamified Arena ---
+    // --- Gamified Arena (6 modes) ---
 
     fun startArenaMode(mode: ArenaMode) {
         stopSpeech()
@@ -267,6 +351,18 @@ class MainViewModel(
             ArenaMode.ARTICLE_BLITZ -> ArenaSessionState(
                 activeMode = mode,
                 articleQuestions = ArenaGenerator.generateArticleBlitz(vocab),
+            )
+            ArenaMode.LISTENING_LAB -> ArenaSessionState(
+                activeMode = mode,
+                listeningQuestions = ArenaGenerator.generateListeningLab(),
+            )
+            ArenaMode.VERB_TRAINER -> ArenaSessionState(
+                activeMode = mode,
+                verbQuestions = ArenaGenerator.generateVerbTrainer(),
+            )
+            ArenaMode.TRANSLATION_SPRINT -> ArenaSessionState(
+                activeMode = mode,
+                translationQuestions = ArenaGenerator.generateTranslationSprint(vocab),
             )
             ArenaMode.SENTENCE_BUILDER -> ArenaSessionState(
                 activeMode = mode,
@@ -288,7 +384,28 @@ class MainViewModel(
         val state = _arenaState.value
         if (state.answerSubmitted || state.isFinished) return
         val q = state.articleQuestions.getOrNull(state.currentIndex) ?: return
-        applyArenaResult(isCorrect = (chosen == q.correctArticle), baseXp = 10)
+        applyArenaResult(isCorrect = (chosen == q.correctArticle), baseXp = 10, selectedOption = null)
+    }
+
+    fun submitArenaOption(optionIndex: Int) {
+        val state = _arenaState.value
+        if (state.answerSubmitted || state.isFinished) return
+        val (correctIdx, baseXp) = when (state.activeMode) {
+            ArenaMode.LISTENING_LAB ->
+                (state.listeningQuestions.getOrNull(state.currentIndex)?.correctIndex ?: return) to 15
+            ArenaMode.VERB_TRAINER ->
+                (state.verbQuestions.getOrNull(state.currentIndex)?.correctIndex ?: return) to 15
+            ArenaMode.TRANSLATION_SPRINT ->
+                (state.translationQuestions.getOrNull(state.currentIndex)?.correctIndex ?: return) to 12
+            ArenaMode.BOSS_QUIZ ->
+                (state.bossQuestions.getOrNull(state.currentIndex)?.correctIndex ?: return) to 15
+            else -> return
+        }
+        applyArenaResult(
+            isCorrect = optionIndex == correctIdx,
+            baseXp = baseXp,
+            selectedOption = optionIndex,
+        )
     }
 
     fun toggleSentenceToken(tokenIndex: Int) {
@@ -315,17 +432,14 @@ class MainViewModel(
         val built = state.selectedTokens.mapNotNull { q.shuffledTokens.getOrNull(it) }.joinToString(" ")
         val normalizedBuilt = built.replace(Regex("\\s+([.,?!])"), "$1").trim()
         val normalizedTarget = q.correctSentence.trim()
-        applyArenaResult(isCorrect = normalizedBuilt.equals(normalizedTarget, ignoreCase = true), baseXp = 15)
+        applyArenaResult(
+            isCorrect = normalizedBuilt.equals(normalizedTarget, ignoreCase = true),
+            baseXp = 15,
+            selectedOption = null,
+        )
     }
 
-    fun submitBossQuizOption(optionIndex: Int) {
-        val state = _arenaState.value
-        if (state.answerSubmitted || state.isFinished) return
-        val q = state.bossQuestions.getOrNull(state.currentIndex) ?: return
-        applyArenaResult(isCorrect = (optionIndex == q.correctIndex), baseXp = 15)
-    }
-
-    private fun applyArenaResult(isCorrect: Boolean, baseXp: Int) {
+    private fun applyArenaResult(isCorrect: Boolean, baseXp: Int, selectedOption: Int?) {
         _arenaState.update { state ->
             val nextCombo = if (isCorrect) state.currentCombo + 1 else 0
             val nextMaxCombo = maxOf(state.maxCombo, nextCombo)
@@ -336,6 +450,7 @@ class MainViewModel(
             }
             val earned = if (isCorrect) baseXp * multiplier else 0
             state.copy(
+                selectedOptionIndex = selectedOption,
                 answerSubmitted = true,
                 lastAnswerCorrect = isCorrect,
                 scoreCount = state.scoreCount + if (isCorrect) 1 else 0,
@@ -371,6 +486,7 @@ class MainViewModel(
             _arenaState.update {
                 it.copy(
                     currentIndex = nextIdx,
+                    selectedOptionIndex = null,
                     selectedTokens = emptyList(),
                     answerSubmitted = false,
                     lastAnswerCorrect = null,
@@ -424,7 +540,7 @@ class MainViewModel(
             )
             _examSessionState.update { it.copy(lastSavedXp = xp) }
             if (xp > 0) {
-                _snackbarMessage.value = "+$xp XP · ${exam.title} gespeichert ($score/$maxScore)"
+                _snackbarMessage.value = "+$xp XP · ${exam.title} saved ($score/$maxScore)"
             }
         }
     }
@@ -450,7 +566,7 @@ class MainViewModel(
                 maxScore = exam.formFields.size,
             )
             _examSessionState.update { it.copy(lastSavedXp = xp) }
-            _snackbarMessage.value = "Formular geprüft: $correctCount/${exam.formFields.size} · +$xp XP"
+            _snackbarMessage.value = "Form checked: $correctCount/${exam.formFields.size} · +$xp XP"
         }
     }
 
@@ -494,7 +610,7 @@ class MainViewModel(
                 maxScore = 10,
             )
             _examSessionState.update { it.copy(lastSavedXp = xp) }
-            _snackbarMessage.value = "E-Mail bewertet (${eval.estimatedPointsOutOf10}/10) · +$xp XP"
+            _snackbarMessage.value = "Email scored (${eval.estimatedPointsOutOf10}/10) · +$xp XP"
         }
     }
 
@@ -507,7 +623,7 @@ class MainViewModel(
                 maxScore = exam.speakingCards.size.coerceAtLeast(1),
             )
             _examSessionState.update { it.copy(lastSavedXp = xp) }
-            _snackbarMessage.value = "Sprechen gespeichert · +$xp XP"
+            _snackbarMessage.value = "Speaking practice saved · +$xp XP"
         }
     }
 
@@ -516,7 +632,7 @@ class MainViewModel(
     fun updateProfileSettings(learnerName: String, dailyGoalXp: Int, speechRate: Float) {
         viewModelScope.launch {
             repository.updateProfileSettings(learnerName, dailyGoalXp, speechRate)
-            _snackbarMessage.value = "Einstellungen gespeichert"
+            _snackbarMessage.value = "Settings saved"
         }
     }
 
@@ -526,7 +642,8 @@ class MainViewModel(
             repository.resetAllProgress()
             _arenaState.value = ArenaSessionState()
             _examSessionState.value = MockExamSessionState()
-            _snackbarMessage.value = "Alle Fortschritte auf 0 zurückgesetzt"
+            _wortschatzState.value = WortschatzUiState()
+            _snackbarMessage.value = "All progress reset to 0"
         }
     }
 

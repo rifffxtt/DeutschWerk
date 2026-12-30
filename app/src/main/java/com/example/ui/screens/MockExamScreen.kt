@@ -51,6 +51,7 @@ import com.example.data.model.BookPageRef
 import com.example.data.model.ExamSkillArea
 import com.example.data.model.MockExamModule
 import com.example.data.repository.UserProgressSummary
+import com.example.ui.components.A1ExamReadinessCard
 import com.example.ui.components.BookPageLightboxDialog
 import com.example.ui.components.DeutschTopBar
 import com.example.ui.components.SectionHeaderRow
@@ -73,7 +74,7 @@ fun MockExamHubScreen(
     Column(modifier = modifier.fillMaxSize()) {
         DeutschTopBar(
             title = "Start Deutsch 1",
-            subtitle = "Prüfungstraining 1–4 · Goethe A1",
+            subtitle = "Mock Exams · Goethe-Zertifikat A1",
             totalXp = progress.totalXp,
             currentStreak = progress.currentStreak,
             onBackClick = onBack,
@@ -84,9 +85,14 @@ fun MockExamHubScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
+            item {
+                A1ExamReadinessCard(breakdown = progress.examBreakdown)
+            }
+
             ExamSkillArea.entries.forEach { area ->
                 val areaExams = exams.filter { it.skillArea == area }
                 item(key = "hdr_${area.name}") {
+                    Spacer(modifier = Modifier.height(4.dp))
                     SectionHeaderRow(
                         eyebrow = area.subtitle,
                         title = area.title,
@@ -104,9 +110,8 @@ fun MockExamHubScreen(
                     }
 
                     Surface(
-                        shape = MaterialTheme.shapes.medium,
+                        shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surface,
-                        shadowElevation = 2.dp,
                         border = BorderStroke(0.8.dp, colors.hairline),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -119,16 +124,16 @@ fun MockExamHubScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(13.dp),
                                 color = bg,
-                                modifier = Modifier.size(46.dp),
+                                modifier = Modifier.size(44.dp),
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = icon,
                                         contentDescription = null,
                                         tint = fg,
-                                        modifier = Modifier.size(22.dp),
+                                        modifier = Modifier.size(21.dp),
                                     )
                                 }
                             }
@@ -145,7 +150,7 @@ fun MockExamHubScreen(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = if (best != null) {
-                                        "Bestes Ergebnis: ${best.score}/${best.maxScore} · ${exam.sourceRef}"
+                                        "Best score: ${best.score}/${best.maxScore} · ${exam.sourceRef}"
                                     } else {
                                         exam.sourceRef
                                     },
@@ -155,7 +160,7 @@ fun MockExamHubScreen(
                             }
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = "Starten",
+                                contentDescription = "Start exam",
                                 tint = MaterialTheme.colorScheme.primary,
                             )
                         }
@@ -225,7 +230,7 @@ fun MockExamRunnerScreen(
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Original-Prüfungsseite anzeigen")
+                        Text("View original exam page")
                     }
                 }
             }
@@ -239,9 +244,8 @@ fun MockExamRunnerScreen(
                         val playCount = sessionState.listenPlayCounts[q.id] ?: 0
 
                         Surface(
-                            shape = MaterialTheme.shapes.medium,
+                            shape = RoundedCornerShape(20.dp),
                             color = MaterialTheme.colorScheme.surface,
-                            shadowElevation = 2.dp,
                             border = BorderStroke(0.8.dp, colors.hairline),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -274,12 +278,12 @@ fun MockExamRunnerScreen(
                                             Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(
-                                                if (activeUtteranceKey == "exam_audio_${q.id}") "Wird abgespielt …"
-                                                else "Audio anhören",
+                                                if (activeUtteranceKey == "exam_audio_${q.id}") "Playing..."
+                                                else "Play Audio",
                                             )
                                         }
                                         Text(
-                                            text = "Gehört: ${playCount}x",
+                                            text = "Played: ${playCount}x",
                                             style = MaterialTheme.typography.labelMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -287,7 +291,7 @@ fun MockExamRunnerScreen(
                                 } else {
                                     Surface(
                                         shape = RoundedCornerShape(14.dp),
-                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Text(
@@ -307,7 +311,6 @@ fun MockExamRunnerScreen(
                                     Surface(
                                         shape = RoundedCornerShape(14.dp),
                                         color = bg,
-                                        border = BorderStroke(0.8.dp, colors.hairline),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(min = 50.dp)
@@ -345,14 +348,14 @@ fun MockExamRunnerScreen(
                                                     modifier = Modifier.size(18.dp),
                                                 )
                                                 Text(
-                                                    text = if (isCorrect) "Richtig!" else "Nicht richtig",
+                                                    text = if (isCorrect) "Correct!" else "Incorrect",
                                                     style = MaterialTheme.typography.labelLarge,
                                                 )
                                             }
                                             Text(text = q.explanation, style = MaterialTheme.typography.bodySmall)
                                             if (exam.skillArea == ExamSkillArea.HOEREN) {
                                                 Text(
-                                                    text = "Transkript: ${q.stimulusText}",
+                                                    text = "Transcript: ${q.stimulusText}",
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
@@ -369,7 +372,7 @@ fun MockExamRunnerScreen(
                         Button(
                             onClick = { onFinishQuestionExam(exam) },
                             enabled = allAnswered && sessionState.lastSavedXp == null,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 50.dp)
@@ -377,11 +380,11 @@ fun MockExamRunnerScreen(
                         ) {
                             Text(
                                 text = if (sessionState.lastSavedXp != null) {
-                                    "Ergebnis gespeichert (+${sessionState.lastSavedXp} XP)"
+                                    "Score saved (+${sessionState.lastSavedXp} XP)"
                                 } else {
-                                    "Prüfung auswerten & XP speichern"
+                                    "Score Exam & Save XP"
                                 },
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                             )
                         }
                     }
@@ -391,9 +394,8 @@ fun MockExamRunnerScreen(
                     if (exam.formFields.isNotEmpty()) {
                         item {
                             Surface(
-                                shape = MaterialTheme.shapes.medium,
+                                shape = RoundedCornerShape(20.dp),
                                 color = MaterialTheme.colorScheme.surface,
-                                shadowElevation = 2.dp,
                                 border = BorderStroke(0.8.dp, colors.hairline),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
@@ -402,7 +404,7 @@ fun MockExamRunnerScreen(
                                     verticalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     Text(
-                                        text = exam.formScenarioTitle ?: "Formular",
+                                        text = exam.formScenarioTitle ?: "Form",
                                         style = MaterialTheme.typography.titleLarge,
                                     )
                                     Text(
@@ -425,7 +427,7 @@ fun MockExamRunnerScreen(
                                             supportingText = if (sessionState.formChecked) {
                                                 {
                                                     Text(
-                                                        if (matches) "Richtig ✓" else "Mögliche Lösung: ${field.acceptedValues.first()}",
+                                                        if (matches) "Correct ✓" else "Suggested answer: ${field.acceptedValues.first()}",
                                                     )
                                                 }
                                             } else null,
@@ -435,12 +437,12 @@ fun MockExamRunnerScreen(
                                     }
                                     Button(
                                         onClick = { onCheckFormExam(exam) },
-                                        shape = RoundedCornerShape(16.dp),
+                                        shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(min = 50.dp),
                                     ) {
-                                        Text("Formular prüfen & speichern", fontWeight = FontWeight.Bold)
+                                        Text("Check Form & Save", fontWeight = FontWeight.SemiBold)
                                     }
                                 }
                             }
@@ -448,9 +450,8 @@ fun MockExamRunnerScreen(
                     } else {
                         item {
                             Surface(
-                                shape = MaterialTheme.shapes.medium,
+                                shape = RoundedCornerShape(20.dp),
                                 color = MaterialTheme.colorScheme.surface,
-                                shadowElevation = 2.dp,
                                 border = BorderStroke(0.8.dp, colors.hairline),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
@@ -459,7 +460,7 @@ fun MockExamRunnerScreen(
                                     verticalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
                                     Text(
-                                        text = exam.writingPromptTitle ?: "E-Mail schreiben",
+                                        text = exam.writingPromptTitle ?: "Write a Short Email",
                                         style = MaterialTheme.typography.titleLarge,
                                     )
                                     Text(
@@ -477,7 +478,7 @@ fun MockExamRunnerScreen(
                                     OutlinedTextField(
                                         value = sessionState.emailDraft,
                                         onValueChange = onUpdateEmailDraft,
-                                        label = { Text("Ihre Nachricht auf Deutsch") },
+                                        label = { Text("Your message in German") },
                                         minLines = 5,
                                         shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier.fillMaxWidth(),
@@ -488,12 +489,12 @@ fun MockExamRunnerScreen(
                                     Button(
                                         onClick = { onEvaluateEmail(exam) },
                                         enabled = sessionState.emailDraft.isNotBlank(),
-                                        shape = RoundedCornerShape(16.dp),
+                                        shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(min = 50.dp),
                                     ) {
-                                        Text("E-Mail prüfen & speichern", fontWeight = FontWeight.Bold)
+                                        Text("Check Email & Save", fontWeight = FontWeight.SemiBold)
                                     }
 
                                     sessionState.emailEvaluation?.let { eval ->
@@ -507,12 +508,12 @@ fun MockExamRunnerScreen(
                                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                                             ) {
                                                 Text(
-                                                    text = "Bewertung: ${eval.estimatedPointsOutOf10} / 10 Punkte (${eval.wordCount} Wörter)",
+                                                    text = "Score: ${eval.estimatedPointsOutOf10} / 10 points (${eval.wordCount} words)",
                                                     style = MaterialTheme.typography.titleSmall,
                                                     color = colors.successText,
                                                 )
                                                 Text(
-                                                    text = "Anrede: ${if (eval.hasGreeting) "✓" else "fehlt"} · Grund: ${if (eval.coversWhy) "✓" else "fehlt"} · Wohin: ${if (eval.coversWhere) "✓" else "fehlt"} · Treffen: ${if (eval.coversMeeting) "✓" else "fehlt"} · Gruß: ${if (eval.hasClosing) "✓" else "fehlt"}",
+                                                    text = "Greeting: ${if (eval.hasGreeting) "✓" else "missing"} · Reason: ${if (eval.coversWhy) "✓" else "missing"} · Place: ${if (eval.coversWhere) "✓" else "missing"} · Meeting: ${if (eval.coversMeeting) "✓" else "missing"} · Closing: ${if (eval.hasClosing) "✓" else "missing"}",
                                                     style = MaterialTheme.typography.bodySmall,
                                                 )
                                             }
@@ -525,7 +526,7 @@ fun MockExamRunnerScreen(
                                             ) {
                                                 Column(modifier = Modifier.padding(14.dp)) {
                                                     Text(
-                                                        text = "Musterlösung:",
+                                                        text = "Sample Answer:",
                                                         style = MaterialTheme.typography.labelLarge,
                                                         color = MaterialTheme.colorScheme.primary,
                                                     )
@@ -547,9 +548,8 @@ fun MockExamRunnerScreen(
                 ExamSkillArea.SPRECHEN -> {
                     items(exam.speakingCards, key = { it.id }) { card ->
                         Surface(
-                            shape = MaterialTheme.shapes.medium,
+                            shape = RoundedCornerShape(20.dp),
                             color = MaterialTheme.colorScheme.surface,
-                            shadowElevation = 2.dp,
                             border = BorderStroke(0.8.dp, colors.hairline),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -562,20 +562,20 @@ fun MockExamRunnerScreen(
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
-                                Text(text = card.promptDe, style = MaterialTheme.typography.bodyMedium)
+                                Text(text = card.promptEn, style = MaterialTheme.typography.bodyMedium)
                                 Text(
-                                    text = card.promptEn,
+                                    text = card.promptDe,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
-                                    text = "Beispiele & Fragen anhören",
+                                    text = "Listen to model questions",
                                     style = MaterialTheme.typography.labelMedium,
                                 )
                                 card.modelQuestionsOrSpeech.forEachIndexed { idx, line ->
                                     Surface(
                                         shape = RoundedCornerShape(12.dp),
-                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Row(
@@ -597,7 +597,7 @@ fun MockExamRunnerScreen(
                                     }
                                 }
                                 Text(
-                                    text = "Mögliche Reaktionen",
+                                    text = "Possible responses",
                                     style = MaterialTheme.typography.labelMedium,
                                 )
                                 card.modelResponses.forEachIndexed { idx, line ->
@@ -632,18 +632,18 @@ fun MockExamRunnerScreen(
                         Button(
                             onClick = { onMarkSpeakingPracticed(exam, exam.speakingCards.size) },
                             enabled = sessionState.lastSavedXp == null,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 50.dp),
                         ) {
                             Text(
                                 text = if (sessionState.lastSavedXp != null) {
-                                    "Sprechen abgeschlossen (+${sessionState.lastSavedXp} XP)"
+                                    "Speaking completed (+${sessionState.lastSavedXp} XP)"
                                 } else {
-                                    "Sprechtraining abschließen & XP sichern"
+                                    "Finish Speaking Practice & Save XP"
                                 },
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                             )
                         }
                     }

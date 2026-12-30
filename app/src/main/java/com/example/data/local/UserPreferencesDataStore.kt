@@ -22,7 +22,7 @@ data class UserStatsPreferences(
     val bestStreak: Int = 0,
     val bestArenaCombo: Int = 0,
     val lastStudyEpochDay: Long = -1L,
-    val learnerName: String = "Lernender",
+    val learnerName: String = "Learner",
     val dailyGoalXp: Int = 100,
     val ttsSpeechRate: Float = 0.95f,
 )
@@ -41,13 +41,15 @@ class UserPreferencesDataStore(private val context: Context) {
     }
 
     val userStatsFlow: Flow<UserStatsPreferences> = context.userPrefsDataStore.data.map { prefs ->
+        val rawName = prefs[Keys.LEARNER_NAME]
+        val normalizedName = if (rawName.isNullOrBlank() || rawName == "Lernender") "Learner" else rawName
         UserStatsPreferences(
             totalXp = prefs[Keys.TOTAL_XP] ?: 0,
             currentStreak = prefs[Keys.CURRENT_STREAK] ?: 0,
             bestStreak = prefs[Keys.BEST_STREAK] ?: 0,
             bestArenaCombo = prefs[Keys.BEST_ARENA_COMBO] ?: 0,
             lastStudyEpochDay = prefs[Keys.LAST_STUDY_EPOCH_DAY] ?: -1L,
-            learnerName = prefs[Keys.LEARNER_NAME] ?: "Lernender",
+            learnerName = normalizedName,
             dailyGoalXp = prefs[Keys.DAILY_GOAL_XP] ?: 100,
             ttsSpeechRate = prefs[Keys.TTS_SPEECH_RATE] ?: 0.95f,
         )
@@ -84,7 +86,7 @@ class UserPreferencesDataStore(private val context: Context) {
 
     suspend fun updateProfileSettings(learnerName: String, dailyGoalXp: Int, ttsSpeechRate: Float) {
         context.userPrefsDataStore.edit { prefs ->
-            prefs[Keys.LEARNER_NAME] = learnerName.trim().ifEmpty { "Lernender" }
+            prefs[Keys.LEARNER_NAME] = learnerName.trim().ifEmpty { "Learner" }
             prefs[Keys.DAILY_GOAL_XP] = dailyGoalXp.coerceIn(30, 500)
             prefs[Keys.TTS_SPEECH_RATE] = ttsSpeechRate.coerceIn(0.65f, 1.3f)
         }

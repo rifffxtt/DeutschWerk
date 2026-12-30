@@ -26,12 +26,24 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
+data class ExamReadinessBreakdown(
+    val overallPercent: Int = 0,
+    val listeningPercent: Int = 0,
+    val readingPercent: Int = 0,
+    val writingPercent: Int = 0,
+    val speakingPercent: Int = 0,
+    val curriculumPercent: Int = 0,
+    val vocabPercent: Int = 0,
+    val statusLabel: String = "Not Started",
+    val nextMilestoneHint: String = "Start Chapter 1 and master your first words to build Goethe A1 readiness.",
+)
+
 data class UserProgressSummary(
     val totalXp: Int = 0,
     val currentStreak: Int = 0,
     val bestStreak: Int = 0,
     val bestArenaCombo: Int = 0,
-    val learnerName: String = "Lernender",
+    val learnerName: String = "Learner",
     val dailyGoalXp: Int = 100,
     val ttsSpeechRate: Float = 0.95f,
     val completedLearnSectionKeys: Set<String> = emptySet(),
@@ -43,6 +55,7 @@ data class UserProgressSummary(
     val completedExercisesCount: Int = 0,
     val masteredVocabCount: Int = 0,
     val readinessPercent: Int = 0,
+    val examBreakdown: ExamReadinessBreakdown = ExamReadinessBreakdown(),
 )
 
 class LearningRepository(
@@ -108,13 +121,14 @@ class LearningRepository(
             .map { it.id }
             .toSet()
 
-        val readiness = computeReadinessPercent(
+        val breakdown = computeBreakdown(
             completedLearnCount = learnKeys.size,
             completedExercisesCount = completedExCount,
             masteredVocabCount = masteredVocabCount,
             learningVocabCount = learningVocabCount,
             totalVocabCount = vocabList.size.coerceAtLeast(1),
             examResults = room.exams,
+            arenaScores = room.arena,
         )
 
         UserProgressSummary(
@@ -133,7 +147,8 @@ class LearningRepository(
             completedChapterIds = completedChapters,
             completedExercisesCount = completedExCount,
             masteredVocabCount = masteredVocabCount,
-            readinessPercent = readiness,
+            readinessPercent = breakdown.overallPercent,
+            examBreakdown = breakdown,
         )
     }.stateIn(
         scope = repoScope,
@@ -141,43 +156,105 @@ class LearningRepository(
         initialValue = UserProgressSummary(),
     )
 
-    private fun computeReadinessPercent(
+    private fun computeBreakdown(
         completedLearnCount: Int,
         completedExercisesCount: Int,
         masteredVocabCount: Int,
         learningVocabCount: Int,
         totalVocabCount: Int,
         examResults: List<MockExamResultEntity>,
-    ): Int {
+        arenaScores: List<ArenaScoreEntity>,
+    ): ExamReadinessBreakdown {
         if (completedLearnCount == 0 &&
             completedExercisesCount == 0 &&
             masteredVocabCount == 0 &&
             learningVocabCount == 0 &&
-            examResults.isEmpty()
+            examResults.isEmpty() &&
+            arenaScores.isEmpty()
         ) {
-            return 0
+            return ExamReadinessBreakdown()
         }
 
         val totalLearn = CurriculumProvider.totalLearnSectionsCount.coerceAtLeast(1)
         val totalPractice = CurriculumProvider.totalPracticeExercisesCount.coerceAtLeast(1)
-        val totalExams = CurriculumProvider.mockExams.size.coerceAtLeast(1)
 
         val learnFraction = (completedLearnCount.toFloat() / totalLearn).coerceIn(0f, 1f)
         val practiceFraction = (completedExercisesCount.toFloat() / totalPractice).coerceIn(0f, 1f)
-        val vocabScore = (masteredVocabCount + learningVocabCount * 0.4f) / totalVocabCount
-        val vocabFraction = vocabScore.coerceIn(0f, 1f)
+        val curriculumPct = (((learnFraction * 0.45f) + (practiceFraction * 0.55f)) * 100f).roundToInt().coerceIn(0, 100)
 
-        val passedExamIds = examResults
-            .filter { it.maxScore > 0 && (it.score.toFloat() / it.maxScore) >= 0.6f }
-            .map { it.examId }
-            .toSet()
-        val examFraction = (passedExamIds.size.toFloat() / totalExams).coerceIn(0f, 1f)
+        val vocabFraction = ((masteredVocabCount + learningVocabCount * 0.4f) / totalVocabCount).coerceIn(0f, 1f)
+        val vocabPct = (vocabFraction * 100f).roundToInt().coerceIn(0, 100)
 
-        val weighted = (learnFraction * 30f) +
-            (practiceFraction * 35f) +
-            (vocabFraction * 20f) +
-            (examFraction * 15f)
-        return weighted.roundToInt().coerceIn(0, 100)
+        fun skillMockScore(area: ExamSkillArea): Float {
+            val modules = CurriculumProvider.mockExams.filter { it.skillArea == area }
+            if (modules.isEmpty()) return 0f
+            val bestPerModule = modules.map { mod ->
+                val best = examResults.filter { it.examId == mod.id && it.maxScore > 0 }
+                    .maxOfOrNull { it.score.toFloat() / it.maxScore }
+                    ?: 0f
+                best.coerceIn(0f, 1f)
+            }
+            return (bestPerModule.sum() / modules.size).coerceIn(0f, 1f)
+        }
+
+        val listeningMock = skillMockScore(ExamSkillArea.HOEREN)
+        val readingMock = skillMockScore(ExamSkillArea.LESEN)
+        val writingMock = skillMockScore(ExamSkillArea.SCHREIBEN)
+        val speakingMock = skillMockScore(ExamSkillArea.SPRECHEN)
+
+        val baseFoundations = (learnFraction * 0.35f + practiceFraction * 0.40f + vocabFraction * 0.25f).coerceIn(0f, 1f)
+
+        // Blend mock exam mastery (70%) + curriculum & vocabulary foundation (30%) for each A1 exam pillar
+        val listeningPct = ((listeningMock * 0.70f + baseFoundations * 0.30f) * 100f).roundToInt().coerceIn(0, 100)
+        val readingPct = ((readingMock * 0.70f + baseFoundations * 0.30f) * 100f).roundToInt().coerceIn(0, 100)
+        val writingPct = ((writingMock * 0.70f + baseFoundations * 0.30f) * 100f).roundToInt().coerceIn(0, 100)
+        val speakingPct = ((speakingMock * 0.70f + baseFoundations * 0.30f) * 100f).roundToInt().coerceIn(0, 100)
+
+        val avgMock = (listeningMock + readingMock + writingMock + speakingMock) / 4f
+        val overall = ((learnFraction * 25f) + (practiceFraction * 30f) + (vocabFraction * 20f) + (avgMock * 25f))
+            .roundToInt()
+            .coerceIn(0, 100)
+
+        val status = when {
+            overall == 0 -> "Not Started"
+            overall < 25 -> "Beginner A1"
+            overall < 50 -> "Building Momentum"
+            overall < 60 -> "Approaching Pass (60%)"
+            overall < 85 -> "Exam Ready"
+            else -> "Goethe A1 Mastery"
+        }
+
+        val weakest = listOf(
+            "Listening" to listeningPct,
+            "Reading" to readingPct,
+            "Writing" to writingPct,
+            "Speaking" to speakingPct,
+        ).minByOrNull { it.second }
+
+        val hint = when {
+            overall >= 60 && weakest != null && weakest.second < 60 ->
+                "Pass mark reached! Boost ${weakest.first} (${weakest.second}%) for a stronger score."
+            overall >= 60 ->
+                "You're above the 60% Goethe Start Deutsch 1 pass mark. Keep practicing!"
+            weakest != null && curriculumPct < 20 ->
+                "Complete chapters, master core A1 nouns, and try a Listening or Reading mock test."
+            weakest != null ->
+                "Focus next on ${weakest.first} (${weakest.second}%) to move closer to the 60% pass mark."
+            else ->
+                "Keep completing chapters and mock exams to track your Goethe A1 readiness."
+        }
+
+        return ExamReadinessBreakdown(
+            overallPercent = overall,
+            listeningPercent = listeningPct,
+            readingPercent = readingPct,
+            writingPercent = writingPct,
+            speakingPercent = speakingPct,
+            curriculumPercent = curriculumPct,
+            vocabPercent = vocabPct,
+            statusLabel = status,
+            nextMilestoneHint = hint,
+        )
     }
 
     suspend fun markLearnSectionCompleted(chapterId: Int, sectionId: String): Int =
