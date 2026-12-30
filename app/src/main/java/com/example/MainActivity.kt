@@ -65,8 +65,10 @@ import com.example.data.repository.LearningRepository
 import com.example.ui.screens.ArenaScreen
 import com.example.ui.screens.ChapterDetailScreen
 import com.example.ui.screens.GrammarAppendixScreen
+import com.example.ui.screens.GrammarLessonScreen
 import com.example.ui.screens.HeuteScreen
 import com.example.ui.screens.KapitelListScreen
+import com.example.ui.screens.MistakeReviewScreen
 import com.example.ui.screens.MockExamHubScreen
 import com.example.ui.screens.MockExamRunnerScreen
 import com.example.ui.screens.ProfilScreen
@@ -86,10 +88,13 @@ private object NavRoutes {
     const val EXAMS_HUB = "exams"
     const val EXAM_RUNNER = "exam/{examId}"
     const val APPENDIX = "appendix"
+    const val GRAMMAR_LESSON = "grammar_lesson/{lessonId}"
+    const val MISTAKES = "mistakes"
     const val SETTINGS = "settings"
 
     fun chapterDetail(id: Int) = "chapter/$id"
     fun examRunner(id: String) = "exam/$id"
+    fun grammarLesson(id: String) = "grammar_lesson/$id"
 }
 
 private data class TopTabDestination(
@@ -289,6 +294,14 @@ private fun DeutschA1AppShell(viewModel: MainViewModel) {
                                     viewModel.stopSpeech()
                                     navController.navigate(NavRoutes.APPENDIX)
                                 },
+                                onOpenGrammarLesson = { lessonId ->
+                                    viewModel.stopSpeech()
+                                    navController.navigate(NavRoutes.grammarLesson(lessonId))
+                                },
+                                onOpenMistakes = {
+                                    viewModel.stopSpeech()
+                                    navController.navigate(NavRoutes.MISTAKES)
+                                },
                                 onOpenArena = { navigateToTab(NavRoutes.ARENA) },
                                 onOpenWortschatz = { navigateToTab(NavRoutes.WORTSCHATZ) },
                             )
@@ -475,6 +488,54 @@ private fun DeutschA1AppShell(viewModel: MainViewModel) {
                                     navController.popBackStack()
                                 },
                                 onSpeakGerman = viewModel::speakGerman,
+                                onOpenLesson = { lessonId ->
+                                    viewModel.stopSpeech()
+                                    navController.navigate(NavRoutes.grammarLesson(lessonId))
+                                },
+                            )
+                        }
+
+                        composable(
+                            route = NavRoutes.GRAMMAR_LESSON,
+                            arguments = listOf(navArgument("lessonId") { type = NavType.StringType }),
+                        ) { entry ->
+                            val lessonId = entry.arguments?.getString("lessonId") ?: viewModel.grammarLessons.first().id
+                            val lesson = CurriculumProvider.getGrammarLesson(lessonId)
+                            GrammarLessonScreen(
+                                lesson = lesson,
+                                progress = uiState.progress,
+                                activeUtteranceKey = uiState.activeUtteranceKey,
+                                onBack = {
+                                    viewModel.stopSpeech()
+                                    navController.popBackStack()
+                                },
+                                onSpeakGerman = viewModel::speakGerman,
+                                onMarkLearned = viewModel::markGrammarLessonLearned,
+                                onSubmitPractice = viewModel::submitPracticeExercise,
+                                onOpenNextLesson = { nextId ->
+                                    viewModel.stopSpeech()
+                                    navController.navigate(NavRoutes.grammarLesson(nextId)) {
+                                        popUpTo(NavRoutes.GRAMMAR_LESSON) { inclusive = true }
+                                    }
+                                },
+                            )
+                        }
+
+                        composable(NavRoutes.MISTAKES) {
+                            MistakeReviewScreen(
+                                progress = uiState.progress,
+                                activeUtteranceKey = uiState.activeUtteranceKey,
+                                onBack = {
+                                    viewModel.stopSpeech()
+                                    navController.popBackStack()
+                                },
+                                onSpeakGerman = viewModel::speakGerman,
+                                onSubmitPractice = viewModel::submitPracticeExercise,
+                                onOpenGrammarLab = {
+                                    viewModel.stopSpeech()
+                                    navController.navigate(NavRoutes.APPENDIX)
+                                },
+                                onOpenArena = { navigateToTab(NavRoutes.ARENA) },
                             )
                         }
                     }

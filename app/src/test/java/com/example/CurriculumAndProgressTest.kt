@@ -34,6 +34,9 @@ class CurriculumAndProgressTest {
         assertEquals(0, summary.completedExercisesCount)
         assertEquals(0, summary.masteredVocabCount)
         assertTrue(summary.completedLearnSectionKeys.isEmpty())
+        assertTrue(summary.completedGrammarLessonIds.isEmpty())
+        assertEquals(0, summary.grammarExercisesSolvedCount)
+        assertTrue(summary.wrongExerciseIds.isEmpty())
 
         val b = summary.examBreakdown
         assertEquals(0, b.overallPercent)
@@ -208,5 +211,49 @@ class CurriculumAndProgressTest {
             "bq_extra_4 audioPromptGerman must not speak 'zur'",
             bq4!!.audioPromptGerman?.contains("zur", ignoreCase = true) == true,
         )
+    }
+
+    @Test
+    fun `grammar lab has 12 complete lessons, 48 valid zero-spoiler drills, sounds, and gender clues`() {
+        val lessons = CurriculumProvider.grammarLessons
+        assertEquals(12, lessons.size)
+        assertEquals(48, CurriculumProvider.allGrammarExercises.size)
+        assertTrue(CurriculumProvider.pronunciationRules.size >= 8)
+        assertEquals(3, CurriculumProvider.genderClues.size)
+
+        val seenIds = mutableSetOf<String>()
+        lessons.forEachIndexed { idx, lesson ->
+            assertEquals(idx + 1, lesson.number)
+            assertTrue("Lesson ${lesson.id} missing formula", lesson.formula.isNotBlank())
+            assertTrue("Lesson ${lesson.id} missing ruleSteps", lesson.ruleSteps.size >= 3)
+            assertTrue("Lesson ${lesson.id} missing memoryTrick", lesson.memoryTrick.isNotBlank())
+            assertTrue("Lesson ${lesson.id} missing examples", lesson.examples.size >= 3)
+            assertTrue("Lesson ${lesson.id} missing commonMistakes", lesson.commonMistakes.size >= 2)
+            assertEquals("Lesson ${lesson.id} should have 4 drills", 4, lesson.practiceExercises.size)
+
+            lesson.practiceExercises.forEach { ex ->
+                assertTrue("Duplicate exercise id: ${ex.id}", seenIds.add(ex.id))
+                assertTrue("Missing acceptedAnswers in ${ex.id}", ex.acceptedAnswers.isNotEmpty())
+                assertTrue("Missing explanation in ${ex.id}", ex.explanation.isNotBlank())
+
+                when (ex.type) {
+                    ExerciseType.MULTIPLE_CHOICE, ExerciseType.TRUE_FALSE -> {
+                        assertTrue(
+                            "Exercise ${ex.id} accepted answer must match an option",
+                            ex.acceptedAnswers.all { ans -> ex.options.any { it.equals(ans, ignoreCase = true) } },
+                        )
+                    }
+                    ExerciseType.WORD_SORT -> {
+                        assertTrue("Word sort ${ex.id} audioPrompt must not spoil answer", ex.audioPromptGerman == null)
+                        val joined = ex.wordTiles.joinToString(" ").replace(Regex("\\s+([.,?!])"), "$1")
+                        assertTrue(
+                            "Word sort ${ex.id} tiles '$joined' must match accepted answer ${ex.acceptedAnswers}",
+                            ex.acceptedAnswers.any { it.equals(joined, ignoreCase = true) },
+                        )
+                    }
+                    else -> Unit
+                }
+            }
+        }
     }
 }

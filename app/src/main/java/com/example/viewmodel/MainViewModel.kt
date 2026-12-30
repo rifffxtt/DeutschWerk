@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.audio.GermanTtsManager
 import com.example.data.curriculum.CurriculumProvider
+import com.example.data.curriculum.GrammarLesson
 import com.example.data.model.ArticleGender
 import com.example.data.model.ChapterContent
 import com.example.data.model.ExamSkillArea
@@ -122,6 +123,7 @@ class MainViewModel(
     val chapters: List<ChapterContent> = CurriculumProvider.chapters
     val plattformen = CurriculumProvider.plattformen
     val mockExams: List<MockExamModule> = CurriculumProvider.mockExams
+    val grammarLessons: List<GrammarLesson> = CurriculumProvider.grammarLessons
 
     private val _wortschatzState = MutableStateFlow(WortschatzUiState())
     val wortschatzState: StateFlow<WortschatzUiState> = _wortschatzState.asStateFlow()
@@ -189,6 +191,18 @@ class MainViewModel(
             )
             if (xp > 0) {
                 _snackbarMessage.value = "+$xp XP · Exercise solved"
+            }
+        }
+    }
+
+    fun markGrammarLessonLearned(lesson: GrammarLesson) {
+        viewModelScope.launch {
+            val xp = repository.markLearnSectionCompleted(
+                chapterId = lesson.primaryChapterId,
+                sectionId = lesson.learnSectionKey,
+            )
+            if (xp > 0) {
+                _snackbarMessage.value = "+$xp XP · Grammar lesson learned"
             }
         }
     }

@@ -33,12 +33,25 @@ object CurriculumProvider {
     val allPracticeExercises: List<PracticeExercise> =
         chapters.flatMap { it.practiceExercises } + plattformen.flatMap { it.reviewExercises }
 
+    val grammarLessons: List<GrammarLesson> = GrammarLabData.lessons
+
+    val allGrammarExercises: List<PracticeExercise> = GrammarLabData.allExercises
+
+    val allReviewableExercises: List<PracticeExercise> =
+        allPracticeExercises + allGrammarExercises
+
+    val pronunciationRules: List<PronunciationRule> = GrammarLabData.pronunciationRules
+
+    val genderClues: List<GenderClue> = GrammarLabData.genderClues
+
     val totalLearnSectionsCount: Int = chapters.sumOf { it.learnSections.size }
 
     val totalPracticeExercisesCount: Int = allPracticeExercises.size
 
     fun getChapter(chapterId: Int): ChapterContent =
         chapters.firstOrNull { it.id == chapterId } ?: chapters.first()
+
+    fun getGrammarLesson(lessonId: String): GrammarLesson = GrammarLabData.getLesson(lessonId)
 
     fun loadVocabulary(context: Context): List<VocabItem> = GlossarLoader.loadAll(context)
 }

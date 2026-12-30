@@ -2,6 +2,8 @@ package com.example.data.repository
 
 import android.content.Context
 import com.example.data.curriculum.CurriculumProvider
+import com.example.data.curriculum.GRAMMAR_EX_PREFIX
+import com.example.data.curriculum.GRAMMAR_LEARN_PREFIX
 import com.example.data.local.ArenaScoreEntity
 import com.example.data.local.CompletedLearnSectionEntity
 import com.example.data.local.ExerciseProgressEntity
@@ -54,6 +56,9 @@ data class UserProgressSummary(
     val completedChapterIds: Set<Int> = emptySet(),
     val completedExercisesCount: Int = 0,
     val masteredVocabCount: Int = 0,
+    val completedGrammarLessonIds: Set<String> = emptySet(),
+    val grammarExercisesSolvedCount: Int = 0,
+    val wrongExerciseIds: Set<String> = emptySet(),
     val readinessPercent: Int = 0,
     val examBreakdown: ExamReadinessBreakdown = ExamReadinessBreakdown(),
 )
@@ -106,6 +111,23 @@ class LearningRepository(
         val exerciseMap = room.exercises.associateBy { it.exerciseId }
         val vocabMap = room.vocab.associateBy { it.vocabId }
 
+        val chapterLearnKeys = learnKeys.filterNot { it.startsWith(GRAMMAR_LEARN_PREFIX) }
+        val completedGrammarLessonIds = learnKeys
+            .filter { it.startsWith(GRAMMAR_LEARN_PREFIX) }
+            .map { it.removePrefix(GRAMMAR_LEARN_PREFIX) }
+            .toSet()
+
+        val chapterExercisesSolvedCount = exerciseMap.values.count {
+            !it.exerciseId.startsWith(GRAMMAR_EX_PREFIX) && it.isCompleted && it.isCorrect
+        }
+        val grammarExercisesSolvedCount = exerciseMap.values.count {
+            it.exerciseId.startsWith(GRAMMAR_EX_PREFIX) && it.isCompleted && it.isCorrect
+        }
+        val wrongExerciseIds = exerciseMap.values
+            .filter { it.attempts > 0 && !it.isCorrect }
+            .map { it.exerciseId }
+            .toSet()
+
         val completedExCount = exerciseMap.values.count { it.isCompleted && it.isCorrect }
         val masteredVocabCount = vocabMap.values.count { it.masteryLevel >= 2 }
         val learningVocabCount = vocabMap.values.count { it.masteryLevel == 1 }
@@ -122,8 +144,8 @@ class LearningRepository(
             .toSet()
 
         val breakdown = computeBreakdown(
-            completedLearnCount = learnKeys.size,
-            completedExercisesCount = completedExCount,
+            completedLearnCount = chapterLearnKeys.size,
+            completedExercisesCount = chapterExercisesSolvedCount,
             masteredVocabCount = masteredVocabCount,
             learningVocabCount = learningVocabCount,
             totalVocabCount = vocabList.size.coerceAtLeast(1),
@@ -147,6 +169,9 @@ class LearningRepository(
             completedChapterIds = completedChapters,
             completedExercisesCount = completedExCount,
             masteredVocabCount = masteredVocabCount,
+            completedGrammarLessonIds = completedGrammarLessonIds,
+            grammarExercisesSolvedCount = grammarExercisesSolvedCount,
+            wrongExerciseIds = wrongExerciseIds,
             readinessPercent = breakdown.overallPercent,
             examBreakdown = breakdown,
         )

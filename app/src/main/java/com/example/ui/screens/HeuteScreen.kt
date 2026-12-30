@@ -26,7 +26,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.School
@@ -89,12 +91,18 @@ fun HeuteScreen(
     onOpenExamsHub: () -> Unit,
     onOpenExam: (String) -> Unit,
     onOpenAppendix: () -> Unit,
+    onOpenGrammarLesson: (String) -> Unit,
+    onOpenMistakes: () -> Unit,
     onOpenArena: () -> Unit,
     onOpenWortschatz: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalArticleColors.current
     val nextChapter = chapters.firstOrNull { it.id !in progress.completedChapterIds } ?: chapters.first()
+    val nextGrammarLesson = com.example.data.curriculum.CurriculumProvider.grammarLessons.firstOrNull {
+        it.id !in progress.completedGrammarLessonIds
+    } ?: com.example.data.curriculum.CurriculumProvider.grammarLessons.first()
+    val mistakesCount = progress.wrongExerciseIds.size
     val dailyFraction = if (progress.dailyGoalXp > 0) {
         (progress.totalXp.toFloat() / progress.dailyGoalXp).coerceIn(0f, 1f)
     } else {
@@ -435,13 +443,46 @@ fun HeuteScreen(
                         )
                         StudioBentoCard(
                             icon = Icons.Rounded.School,
-                            eyebrow = "APPENDIX",
-                            title = "Grammar",
-                            subtitle = "75+ verbs & rules",
+                            eyebrow = "LEARN & DRILL",
+                            title = "Grammar Lab",
+                            subtitle = if (progress.completedGrammarLessonIds.isEmpty()) {
+                                "12 lessons & 48 drills"
+                            } else {
+                                "${progress.completedGrammarLessonIds.size}/12 lessons done"
+                            },
                             accentBg = colors.dasBg,
                             accentFg = colors.dasText,
                             onClick = onOpenAppendix,
                             testTag = "open_grammar_appendix_card",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+
+                    // Self-study smart row: Next Grammar Lesson + Mistake Review
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        StudioBentoCard(
+                            icon = if (mistakesCount > 0) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle,
+                            eyebrow = "WEAK SPOTS",
+                            title = if (mistakesCount > 0) "$mistakesCount to Review" else "Mistake Review",
+                            subtitle = if (mistakesCount > 0) "Fix missed exercises" else "All clear · 0 mistakes",
+                            accentBg = if (mistakesCount > 0) MaterialTheme.colorScheme.errorContainer else colors.successBg,
+                            accentFg = if (mistakesCount > 0) MaterialTheme.colorScheme.error else colors.successText,
+                            onClick = onOpenMistakes,
+                            testTag = "open_mistake_review_card",
+                            modifier = Modifier.weight(1f),
+                        )
+                        StudioBentoCard(
+                            icon = Icons.Rounded.RecordVoiceOver,
+                            eyebrow = "NEXT LESSON",
+                            title = "Lesson ${nextGrammarLesson.number}",
+                            subtitle = nextGrammarLesson.title,
+                            accentBg = colors.warningBg,
+                            accentFg = colors.warningText,
+                            onClick = { onOpenGrammarLesson(nextGrammarLesson.id) },
+                            testTag = "open_next_grammar_lesson_card",
                             modifier = Modifier.weight(1f),
                         )
                     }

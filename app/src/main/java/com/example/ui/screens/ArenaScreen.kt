@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -32,7 +33,6 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Button
@@ -203,7 +203,7 @@ private fun ArenaLobbyContent(
                 val (icon, bg, fg) = when (mode) {
                     ArenaMode.ARTICLE_BLITZ -> Triple(Icons.Rounded.Bolt, colors.derBg, colors.derText)
                     ArenaMode.LISTENING_LAB -> Triple(Icons.Rounded.Headphones, colors.dieBg, colors.dieText)
-                    ArenaMode.VERB_TRAINER -> Triple(Icons.Rounded.MenuBook, colors.dasBg, colors.dasText)
+                    ArenaMode.VERB_TRAINER -> Triple(Icons.AutoMirrored.Rounded.MenuBook, colors.dasBg, colors.dasText)
                     ArenaMode.TRANSLATION_SPRINT -> Triple(Icons.Rounded.Translate, colors.otherBg, colors.otherText)
                     ArenaMode.SENTENCE_BUILDER -> Triple(Icons.Rounded.Extension, colors.dasBg, colors.dasText)
                     ArenaMode.BOSS_QUIZ -> Triple(Icons.Rounded.Quiz, colors.warningBg, colors.warningText)
