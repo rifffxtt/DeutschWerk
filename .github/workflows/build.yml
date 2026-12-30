@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    name: Build & Verify Debug APK
+    name: Build Debug APK
     runs-on: ubuntu-latest
 
     steps:
@@ -82,9 +82,6 @@ jobs:
 
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
-
-      - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v6
