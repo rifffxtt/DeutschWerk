@@ -1,0 +1,6 @@
+{
+  "name": "DeutschWerk",
+  "description": "DeutschWerk A1 — Premium German A1 studio with 12 separated Kursbuch & Übungsbuch chapters, full Glossar vocabulary, German TTS audio, gamified Arena, and Start Deutsch 1 mock exams.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

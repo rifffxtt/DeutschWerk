@@ -1,0 +1,366 @@
+package com.example.data.curriculum
+
+import com.example.data.model.BookPageRef
+import com.example.data.model.CanDoItem
+import com.example.data.model.ChapterContent
+import com.example.data.model.DialogueLine
+import com.example.data.model.ExerciseType
+import com.example.data.model.GrammarTable
+import com.example.data.model.LearnSection
+import com.example.data.model.LearnSectionType
+import com.example.data.model.MatchingPair
+import com.example.data.model.PhrasePair
+import com.example.data.model.PracticeExercise
+
+object Chapters11To12 {
+
+    val chapter11 = ChapterContent(
+        id = 11,
+        title = "Die Jacke gefällt mir!",
+        subtitle = "Kleidung, welch-/dies-, Partizip II trennbarer/nicht trennbarer Verben, Verben mit Dativ & Personalpronomen im Dativ, Kaufhaus & Berlin",
+        kbPages = "KB 126–135",
+        ubPages = "ÜB 138–149",
+        lernziele = listOf(
+            "Kleidungsstücke benennen und Größen/Passform bewerten (eng, weit, steht gut)",
+            "Frage- und Demonstrativartikel (welcher/welches/welche & dieser/dieses/diese) in Nom, Akk und Dat verwenden",
+            "Partizip II von trennbaren (eingekauft) und nicht trennbaren Verben (bestellt, empfohlen) bilden",
+            "Verben mit Dativ (gefallen, stehen, passen, helfen) + Personalpronomen im Dativ (mir, dir, ihm, ihr, uns, euch, ihnen, Ihnen) anwenden",
+            "Sich im Kaufhaus orientieren (Stockwerke, Abteilungen) und Öffnungszeiten verstehen",
+            "Die Berliner Modeszene und innovative Läden (Trippen, Hackesche Höfe, erfinderladen) kennenlernen",
+        ),
+        learnSections = listOf(
+            LearnSection(
+                id = "k11_1_4",
+                chapterId = 11,
+                sectionCode = "1a–4b",
+                title = "Kleidung, Läden, welcher & dieser (Nom/Akk/Dat)",
+                type = LearnSectionType.GRAMMAR,
+                summary = "Kleidung (Hose, Hemd, Rock, T-Shirt, Jacke, Kleid, Anzug, Krawatte, Pullover, Schuhe, Stiefel, Mütze, Hut, Schal, Tuch, Tasche, Bluse, Jeans, Mantel, Sweatshirt) + Einkaufsorte + welch-/dies-.",
+                grammarTables = listOf(
+                    GrammarTable(
+                        title = "Interrogativ- (welch-) und Demonstrativartikel (dies-)",
+                        headers = listOf("Kasus", "maskulin", "neutrum", "feminin", "Plural"),
+                        rows = listOf(
+                            listOf("Nominativ", "welcher / dieser Rock", "welches / dieses Hemd", "welche / diese Jacke", "welche / diese Schuhe"),
+                            listOf("Akkusativ", "welchen / diesen Rock", "welches / dieses Hemd", "welche / diese Jacke", "welche / diese Schuhe"),
+                            listOf("Dativ", "welchem / diesem Rock", "welchem / diesem Hemd", "welcher / dieser Jacke", "welchen / diesen Schuhen"),
+                        ),
+                        ruleNote = "Eselsbrücke: Die Endungen von welch- und dies- sind fast identisch mit der / das / die (der -> -er, den -> -en, dem -> -em, die -> -e, das -> -es).",
+                    ),
+                ),
+            ),
+            LearnSection(
+                id = "k11_5_7",
+                chapterId = 11,
+                sectionCode = "5a–7",
+                title = "Die Reaktionen – Partizip II trennbar vs. nicht trennbar",
+                type = LearnSectionType.GRAMMAR,
+                summary = "Online shopping & Umtauschen: angekommen, eingekauft, umgetauscht, zurückgeschickt (betontes Präfix -> -ge- in der Mitte!) vs. bestellt, empfohlen, gefallen, verstanden (unbetontes Präfix -> KEIN ge-!).",
+                grammarTables = listOf(
+                    GrammarTable(
+                        title = "Partizip II: Trennbar vs. Nicht trennbar",
+                        headers = listOf("Gruppe", "Präfixe", "Partizip II (Beispiel)"),
+                        rows = listOf(
+                            listOf("Trennbar (Präfix betont!)", "ab-, an-, auf-, aus-, ein-, fern-, mit-, um-, vor-, zu-, zurück-", "an|probieren -> anprobiert / an|kommen -> angekommen / fern|sehen -> ferngesehen"),
+                            listOf("Nicht trennbar (Verbstamm betont!)", "be-, emp(f)-, ent-, er-, ge-, ver-, zer-", "bestellen -> bestellt / empfehlen -> empfohlen / entdecken -> entdeckt / gefallen -> gefallen / verstehen -> verstanden"),
+                        ),
+                        ruleNote = "Achtung: „anprobieren“ endet auf -ieren (trennbar + -ieren -> anprobiert, kein -ge-!).",
+                    ),
+                ),
+            ),
+            LearnSection(
+                id = "k11_8_11",
+                chapterId = 11,
+                sectionCode = "8a–11b",
+                title = "Kann ich Ihnen helfen? – Verben mit Dativ & Im Kaufhaus",
+                type = LearnSectionType.DIALOGUE,
+                summary = "Die Jacke gefällt mir! Die Hose steht dir gut! Die Schuhe passen ihr nicht! Personalpronomen im Dativ + Stockwerke im Kaufhaus.",
+                dialogues = listOf(
+                    DialogueLine("Verkäuferin", "Guten Tag! Kann ich Ihnen helfen?", "Good day! Can I help you?"),
+                    DialogueLine("Kundin", "Ja, ich such' eine blaue Jacke. Wie finden Sie diese hier?", "Yes, I'm looking for a blue jacket. How do you like this one?"),
+                    DialogueLine("Verkäuferin", "Die Jacke gefällt mir sehr gut und steht Ihnen super! Passt sie Ihnen?", "I really like the jacket and it suits you great! Does it fit you?"),
+                    DialogueLine("Kundin", "Nein, sie ist leider viel zu eng. Haben Sie sie eine Nummer größer?", "No, sadly it's much too tight. Do you have it one size larger?"),
+                ),
+                grammarTables = listOf(
+                    GrammarTable(
+                        title = "Personalpronomen im Dativ (mit gefallen, stehen, passen, helfen, danken, gehören)",
+                        headers = listOf("Nominativ", "Dativ", "Beispielsatz"),
+                        rows = listOf(
+                            listOf("ich / du", "mir / dir", "Die Jacke gefällt mir. Steht sie dir?"),
+                            listOf("er / es / sie", "ihm / ihm / ihr", "Der Anzug passt ihm. Die Bluse steht ihr."),
+                            listOf("wir / ihr", "uns / euch", "Das Kleid gefällt uns. Hilft er euch?"),
+                            listOf("sie / Sie", "ihnen / Ihnen", "Kann ich Ihnen helfen?"),
+                        ),
+                    ),
+                ),
+            ),
+            LearnSection(
+                id = "k11_12_wg",
+                chapterId = 11,
+                sectionCode = "12a–12c & WG",
+                title = "Berlin, Berlin (Modeszene) & Die Netzwerk-WG (Szenen 25–26)",
+                type = LearnSectionType.LANDESKUNDE,
+                summary = "Berlin als Trendstadt für Mode & Design: Schuhmanufaktur Trippen, Tausche Taschen, Hackesche Höfe, Der erfinderladen, Öffnungszeiten (auf/geöffnet vs. zu/geschlossen).",
+                phrases = listOf(
+                    PhrasePair("Unser Geschäft ist montags bis samstags geöffnet / hat auf.", "Our shop is open.", "Öffnungszeiten"),
+                    PhrasePair("Sonntags ist das Geschäft geschlossen / hat zu.", "Closed on Sundays.", "auf sein = geöffnet sein; zu sein = geschlossen sein"),
+                    PhrasePair("Berlin: Trippen (Schuhe), Tausche (Taschen mit Deckel), Hackesche Höfe, erfinderladen (Gadgets)", "Berlin Design Scene", "Trendstadt Berlin"),
+                ),
+                culturalNote = "Die Netzwerk-WG (Szenen 25–26): Max kauft für eine Feier neue Kleidung ein, probiert Hemden an und fragt die WG um Rat.",
+            ),
+        ),
+        practiceExercises = listOf(
+            PracticeExercise(
+                id = "k11_ex1",
+                chapterId = 11,
+                ubRef = "ÜB 3–4",
+                type = ExerciseType.FILL_IN_BLANK,
+                instruction = "Demonstrativ- und Interrogativartikel (welch- / dies-): Ergänzen Sie.",
+                promptGerman = "_____ Mantel (m.) gefällt dir besser? – Ich finde _____ Mantel hier sehr schick.",
+                promptEnglishHint = "Nominativ (welcher) / Nominativ (dieser) — wait: for Subject 'Mantel gefällt dir / Mantel finde ich': pick the right Nom/Akk pair!",
+                audioPromptGerman = "... Mantel gefällt dir besser? – Ich finde ... Mantel hier sehr schick.",
+                audioAnswerGerman = "Welcher Mantel gefällt dir besser? – Ich finde diesen Mantel hier sehr schick.",
+                options = listOf("Welcher / diesen", "Welchen / dieser", "Welches / dieses", "Welche / diese"),
+                acceptedAnswers = listOf("Welcher / diesen"),
+                explanation = "Frage: „Welcher Mantel“ ist Subjekt (Nominativ m.). Antwort: nach „finden“ steht Akkusativ (ich finde diesen Mantel).",
+                linkedBookPageAsset = "book_pages/ch11_p138.jpg",
+            ),
+            PracticeExercise(
+                id = "k11_ex2",
+                chapterId = 11,
+                ubRef = "ÜB 5",
+                type = ExerciseType.MATCHING,
+                instruction = "Partizip II (trennbar vs. nicht trennbar): Ordnen Sie richtig zu.",
+                promptGerman = "Verbinden Sie jeden Infinitiv mit dem korrekten Partizip II.",
+                audioPromptGerman = "Ordnen Sie die Verben dem richtigen Partizip 2 zu.",
+                audioAnswerGerman = "einkaufen eingekauft, bestellen bestellt, empfehlen empfohlen, ankommen angekommen, fernsehen ferngesehen",
+                matchingPairs = listOf(
+                    MatchingPair("ein|kaufen", "hat eingekauft (trennbar)"),
+                    MatchingPair("bestellen", "hat bestellt (be- untrennbar)"),
+                    MatchingPair("empfehlen", "hat empfohlen (emp- untrennbar)"),
+                    MatchingPair("an|kommen", "ist angekommen (trennbar)"),
+                    MatchingPair("fern|sehen", "hat ferngesehen (trennbar)"),
+                ),
+                explanation = "Trennbare Verben nehmen -ge- nach dem Präfix; nicht trennbare (be-, emp-, er-, ver-) haben KEIN ge-.",
+            ),
+            PracticeExercise(
+                id = "k11_ex3",
+                chapterId = 11,
+                ubRef = "ÜB 8",
+                type = ExerciseType.MULTIPLE_CHOICE,
+                instruction = "Verben mit Dativ: Wählen Sie das richtige Personalpronomen.",
+                promptGerman = "Mein Freund hat Geburtstag. Die neue Krawatte gefällt _____ sicher gut! Und die Schuhe passen _____ (ihr = Anna) perfekt.",
+                audioPromptGerman = "Die neue Krawatte gefällt ... sicher gut! Und die Schuhe passen ... perfekt.",
+                audioAnswerGerman = "Die neue Krawatte gefällt ihm sicher gut! Und die Schuhe passen ihr perfekt.",
+                options = listOf("ihm / ihr", "ihn / sie", "ihr / ihm", "er / sie"),
+                acceptedAnswers = listOf("ihm / ihr"),
+                explanation = "gefallen & passen verlangen den Dativ: er -> ihm; sie (Anna) -> ihr.",
+                linkedBookPageAsset = "book_pages/ch11_p142.jpg",
+            ),
+            PracticeExercise(
+                id = "k11_ex4",
+                chapterId = 11,
+                ubRef = "ÜB 9",
+                type = ExerciseType.WORD_SORT,
+                instruction = "Satzbau mit Dativ-Verb: Bilden Sie den Satz.",
+                promptGerman = "Ordnen Sie die Wörter zum korrekten Satz.",
+                promptEnglishHint = "These trousers suit you really well.",
+                audioPromptGerman = "Bilden Sie einen Satz mit stehen und dir.",
+                audioAnswerGerman = "Diese Hose steht dir wirklich gut.",
+                wordTiles = listOf("steht", "gut.", "Diese Hose", "dir", "wirklich"),
+                acceptedAnswers = listOf("Diese Hose steht dir wirklich gut."),
+                explanation = "Subjekt „Diese Hose“ auf Position 1, Verb „steht“ auf Position 2, Dativobjekt „dir“ danach.",
+            ),
+            PracticeExercise(
+                id = "k11_ex5",
+                chapterId = 11,
+                ubRef = "ÜB 11b",
+                type = ExerciseType.TRUE_FALSE,
+                instruction = "Öffnungszeiten: Richtig oder falsch?",
+                promptGerman = "Wenn an einer Tür „Wir haben heute zu“ steht, ist das Geschäft geöffnet.",
+                audioPromptGerman = "Prüfen Sie: Bedeutet Wir haben zu, dass der Laden offen ist?",
+                audioAnswerGerman = "Falsch. Zu haben bedeutet geschlossen.",
+                options = listOf("Richtig", "Falsch"),
+                acceptedAnswers = listOf("Falsch"),
+                explanation = "Falsch! „zu sein / zu haben“ = geschlossen; „auf sein / auf haben“ = geöffnet.",
+                linkedBookPageAsset = "book_pages/ch11_p146.jpg",
+            ),
+        ),
+        canDoChecklist = listOf(
+            CanDoItem("k11_can1", "Ich kann Kleidung kaufen, beschreiben und umtauschen.", "I can buy, describe, and exchange clothes.", "Die Hose ist zu eng. Ich möchte sie umtauschen."),
+            CanDoItem("k11_can2", "Ich kann Verben mit Dativ (gefallen, stehen, passen, helfen) benutzen.", "I can use dative verbs with dative pronouns.", "Der Pullover gefällt mir und passt dir super."),
+            CanDoItem("k11_can3", "Ich unterscheide trennbare und nicht trennbare Partizipien.", "I distinguish separable and inseparable past participles.", "Ich habe die Jacke bestellt und gestern anprobiert."),
+        ),
+        embeddedPages = listOf(
+            BookPageRef("book_pages/ch11_p138.jpg", "ÜB S. 138", "Kleidung & welch- / dies-", "Wortschatz Kleidung und Demonstrativartikel"),
+            BookPageRef("book_pages/ch11_p142.jpg", "ÜB S. 142", "Im Kaufhaus & Dativ-Verben", "Stockwerke, Einkaufsdialoge und mir/dir/ihm/ihr"),
+            BookPageRef("book_pages/ch11_p146.jpg", "ÜB S. 146", "Berlin Modeszene & Öffnungszeiten", "Lesetexte zu Berliner Labels und Schildern"),
+        ),
+    )
+
+    val chapter12 = ChapterContent(
+        id = 12,
+        title = "Ab in den Urlaub!",
+        subtitle = "Urlaubsarten, Kofferpacken, Pronomen man, Verkehr (ein-/um-/aussteigen), denn, Fragewörter, Zeitpräpositionen & Wetter",
+        kbPages = "KB 136–145",
+        ubPages = "ÜB 150–161",
+        lernziele = listOf(
+            "Über Urlaubsarten (Bade-, Camping-, Ski-, Stadturlaub) und Reisegepäck sprechen",
+            "Das unpersönliche Pronomen man und Konjunktion denn (Begründung) anwenden",
+            "Im Hotel einchecken (Einzel-/Doppelzimmer, Ausweis/Pass) und Fahrpläne / Ansagen verstehen",
+            "Alle A1-Fragewörter (Wer, Wen, Wem, Was, Wo, Wohin, Woher, Wann, Wie lange, Wie, Warum) sicher nutzen",
+            "Zeitliche Präpositionen mit Dativ (ab, an, in, nach, seit, vor) verwenden",
+            "Über das Wetter, Himmelsrichtungen und deutsche Reiseziele (Nord-/Ostsee, Städte, Berge) berichten",
+        ),
+        learnSections = listOf(
+            LearnSection(
+                id = "k12_1_6",
+                chapterId = 12,
+                sectionCode = "1a–6a",
+                title = "Urlaubsarten, Kofferpacken, Basel (man & denn) & Verkehr",
+                type = LearnSectionType.DIALOGUE,
+                summary = "Urlaubsarten und Kofferpacken (Badeanzug, Badehose, Bikini, Regenjacke, Regenschirm, Schlafsack, Sonnenbrille, Sonnencreme, Zelt, Reiseführer). Städtereise nach Basel (Restaurant Löwenzorn, Vitra Design Museum, Oldtimer-Tram, Altstadt), Hotel-Check-in, Tram-Wegbeschreibung und Postkarte.",
+                dialogues = listOf(
+                    DialogueLine("Rezeption", "Guten Tag, Herr Wolan! Sie haben ein Einzelzimmer reserviert. Ich brauche noch Ihren Ausweis oder Pass.", "Hello, Mr. Wolan! You booked a single room. I still need your ID card or passport."),
+                    DialogueLine("Herr Wolan", "Hier ist mein Pass. Wie komme ich zum Marktplatz und zum Vitra Design Museum?", "Here is my passport. How do I get to the market square and Vitra Design Museum?"),
+                    DialogueLine("Rezeption", "Sie steigen hier in die Tram Nummer 8 ein, steigen am Barfüßerplatz um und steigen beim Museum aus.", "You board tram number 8 here, transfer at Barfüßerplatz and get off at the museum."),
+                    DialogueLine("Postkarte", "Liebe Tante Rosa, lieber Onkel Gerd! In Basel ist es wunderschön, denn man kann viel machen!", "Dear Aunt Rosa, dear Uncle Gerd! Basel is wonderful because you can do so much!"),
+                ),
+                grammarTables = listOf(
+                    GrammarTable(
+                        title = "Pronomen „man“ & Konjunktion „denn“ (Position 0)",
+                        headers = listOf("Grammatik", "Form / Stellung", "Beispiel"),
+                        rows = listOf(
+                            listOf("Pronomen man", "wie 3. Person Singular (er/sie/es)", "In Basel kann man gut einkaufen und Kunst sehen."),
+                            listOf("Konjunktion denn (Grund)", "Position 0 -> Verb bleibt auf Position 2!", "Ich bleibe hier, denn das Hotel ist sehr sauber."),
+                        ),
+                    ),
+                ),
+            ),
+            LearnSection(
+                id = "k12_7_10",
+                chapterId = 12,
+                sectionCode = "7a–10c",
+                title = "Wie war's? – Alle Fragewörter & Zeitpräpositionen (Dativ)",
+                type = LearnSectionType.GRAMMAR,
+                summary = "Reiseberichte von Laura94 (München), Bernd98 (Ostsee & Kassel) und Christian_Schneefan97 (Salzburg). Überblick über alle Fragewörter, Zeitpräpositionen mit Dativ und Aussprache f, v, w.",
+                grammarTables = listOf(
+                    GrammarTable(
+                        title = "Alle A1-Fragewörter & Zeitpräpositionen mit Dativ",
+                        headers = listOf("Fragewort", "Fragt nach ...", "Beispiel"),
+                        rows = listOf(
+                            listOf("Wer? / Wen? / Wem?", "Person (Nom / Akk / Dat)", "Wer ruft an? / Wen besuchst du? / Wem hilft er?"),
+                            listOf("Wo? / Wohin? / Woher?", "Ort / Richtung / Herkunft", "Wo liegt Basel? / Wohin fahrt ihr? / Woher kommt er?"),
+                            listOf("Wann? / Wie lange? / Warum?", "Zeitpunkt / Dauer / Grund", "Wann fährt der Zug ab? / Wie lange bleibst du?"),
+                            listOf("Zeitpräpositionen (+ Dativ!)", "ab / an / in / nach / seit / vor", "ab dem Moment, am Montag, im August, nach dem Urlaub, seit einer Woche, vor der Reise"),
+                        ),
+                        ruleNote = "Aussprache: w wie engl. v (Wasser, Wetter); f und v (meistens) wie f (Flug, Vater, vier) — Ausnahme Fremdwörter wie Vase, Klavier (wie w).",
+                    ),
+                ),
+            ),
+            LearnSection(
+                id = "k12_11_wg",
+                chapterId = 12,
+                sectionCode = "11a–12b & WG",
+                title = "Immer dieses Wetter!, Reiseziele in Deutschland & Netzwerk-WG (Szenen 27–28)",
+                type = LearnSectionType.LANDESKUNDE,
+                summary = "Himmelsrichtungen (Norden, Osten, Süden, Westen, Mitte), Wetterberichte (Rostock, Freiburg, Salzburg, Zürich) & Urlaubsblog (Usedom, Berlin, Leipzig, Schwarzwald/Titisee).",
+                phrases = listOf(
+                    PhrasePair("Es ist sonnig / bewölkt / windig. Es regnet / schüttet / schneit. 22 Grad!", "Weather expressions", "Das Wetter"),
+                    PhrasePair("So ein Mistwetter! / Es schüttet! / Zum Glück scheint jetzt die Sonne!", "Gut gesagt: Wetter", "Reaktionen aufs Wetter"),
+                    PhrasePair("im Norden (Ostsee/Usedom), im Osten (Berlin/Leipzig), im Süden (Berge/Schwarzwald/Bodensee), im Westen", "Himmelsrichtungen", "Reiseziele in Deutschland"),
+                ),
+                culturalNote = "Die Netzwerk-WG (Szenen 27–28, Staffelfinale!): Die WG plant den großen Sommerurlaub — Stadturlaub in Bremen vs. Landurlaub auf dem Bauernhof. Alle packen Koffer und feiern Abschied!",
+            ),
+        ),
+        practiceExercises = listOf(
+            PracticeExercise(
+                id = "k12_ex1",
+                chapterId = 12,
+                ubRef = "ÜB 1",
+                type = ExerciseType.MATCHING,
+                instruction = "Kofferpacken & Urlaub: Ordnen Sie die Reiseutensilien zu.",
+                promptGerman = "Verbinden Sie jedes Wort mit der englischen Bedeutung.",
+                audioPromptGerman = "Ordnen Sie die Wörter zum Kofferpacken zu.",
+                audioAnswerGerman = "die Sonnenbrille, der Schlafsack, das Zelt, der Regenschirm, der Reisepass",
+                matchingPairs = listOf(
+                    MatchingPair("die Sonnenbrille, -n", "sunglasses"),
+                    MatchingPair("der Schlafsack, \"-e", "sleeping bag"),
+                    MatchingPair("das Zelt, -e", "tent"),
+                    MatchingPair("der Regenschirm, -e", "umbrella"),
+                    MatchingPair("der Reisepass / Pass, \"-e", "passport"),
+                ),
+                explanation = "Wichtige Wörter für Badeurlaub, Campingurlaub und Städtereisen.",
+                linkedBookPageAsset = "book_pages/ch12_p150.jpg",
+            ),
+            PracticeExercise(
+                id = "k12_ex2",
+                chapterId = 12,
+                ubRef = "ÜB 4b",
+                type = ExerciseType.FILL_IN_BLANK,
+                instruction = "Verkehr & Wegbeschreibung: einsteigen, umsteigen, aussteigen.",
+                promptGerman = "Nehmen Sie die S-Bahn am Gleis 4: Sie _____ am Hauptbahnhof _____ und _____ am Marktplatz wieder _____.",
+                promptEnglishHint = "transfer at Hauptbahnhof / get off at Marktplatz",
+                audioPromptGerman = "Sie ... am Hauptbahnhof ... und ... am Marktplatz wieder ...",
+                audioAnswerGerman = "Sie steigen am Hauptbahnhof um und steigen am Marktplatz wieder aus.",
+                options = listOf("steigen ... um / steigen ... aus", "steigen ... ein / steigen ... um", "fahren ... ab / steigen ... ein", "steigen ... aus / steigen ... um"),
+                acceptedAnswers = listOf("steigen ... um / steigen ... aus"),
+                explanation = "einsteigen = to board, umsteigen = to transfer, aussteigen = to get off (alle trennbar!).",
+                linkedBookPageAsset = "book_pages/ch12_p154.jpg",
+            ),
+            PracticeExercise(
+                id = "k12_ex3",
+                chapterId = 12,
+                ubRef = "ÜB 5a",
+                type = ExerciseType.WORD_SORT,
+                instruction = "Konjunktion „denn“ (Position 0): Bilden Sie den Satz.",
+                promptGerman = "Verbinden Sie die Sätze mit „denn“.",
+                promptEnglishHint = "I'm taking an umbrella because it's raining.",
+                audioPromptGerman = "Bilden Sie den Satz mit denn.",
+                audioAnswerGerman = "Ich nehme einen Schirm mit, denn es regnet.",
+                wordTiles = listOf("es regnet.", "denn", "einen Schirm mit,", "Ich nehme"),
+                acceptedAnswers = listOf("Ich nehme einen Schirm mit, denn es regnet."),
+                explanation = "Nach „denn“ (Position 0) bleibt das konjugierte Verb auf Position 2: denn es (1) regnet (2).",
+            ),
+            PracticeExercise(
+                id = "k12_ex4",
+                chapterId = 12,
+                ubRef = "ÜB 7c",
+                type = ExerciseType.MULTIPLE_CHOICE,
+                instruction = "Zeitpräpositionen mit Dativ: Wählen Sie die richtige Präposition.",
+                promptGerman = "_____ dem Urlaub müssen wir leider wieder arbeiten. – Aber _____ einer Woche scheint hier endlich die Sonne!",
+                audioPromptGerman = "... dem Urlaub müssen wir arbeiten. Aber ... einer Woche scheint die Sonne!",
+                audioAnswerGerman = "Nach dem Urlaub müssen wir leider wieder arbeiten. Aber seit einer Woche scheint hier endlich die Sonne!",
+                options = listOf("Nach / seit", "Vor / nach", "Seit / ab", "Ab / vor"),
+                acceptedAnswers = listOf("Nach / seit"),
+                explanation = "Nach dem Urlaub = after the holiday; seit einer Woche = for one week (and still continuing).",
+            ),
+            PracticeExercise(
+                id = "k12_ex5",
+                chapterId = 12,
+                ubRef = "ÜB 11",
+                type = ExerciseType.MULTIPLE_CHOICE,
+                instruction = "Wetter & Himmelsrichtungen: Welche Aussage passt?",
+                promptGerman = "„Es schüttet! So ein Mistwetter!“ — Wie ist das Wetter?",
+                audioPromptGerman = "Es schüttet! So ein Mistwetter! Wie ist das Wetter?",
+                audioAnswerGerman = "Es regnet sehr stark.",
+                options = listOf("Es regnet sehr stark.", "Es ist sonnig und heiß.", "Es schneit leicht.", "Es ist windig ohne Regen."),
+                acceptedAnswers = listOf("Es regnet sehr stark."),
+                explanation = "„Es schüttet“ bedeutet, dass es sehr stark regnet (it's pouring).",
+                linkedBookPageAsset = "book_pages/ch12_p158.jpg",
+            ),
+        ),
+        canDoChecklist = listOf(
+            CanDoItem("k12_can1", "Ich kann eine Reise planen, ein Hotel buchen und Fahrpläne verstehen.", "I can plan a trip, book a hotel, and read timetables.", "Wann fährt der Zug nach Basel ab? Auf Gleis 3."),
+            CanDoItem("k12_can2", "Ich kann Gründe mit „denn“ angeben und alle Fragewörter nutzen.", "I can give reasons with denn and use all question words.", "Ich bleibe im Hotel, denn es schüttet."),
+            CanDoItem("k12_can3", "Ich kann über das Wetter und Reiseziele sprechen.", "I can talk about the weather and destinations.", "Im Süden ist es sonnig bei 24 Grad."),
+        ),
+        embeddedPages = listOf(
+            BookPageRef("book_pages/ch12_p150.jpg", "ÜB S. 150", "Urlaubsarten & Kofferpacken", "Reiseutensilien und Vorbereitung"),
+            BookPageRef("book_pages/ch12_p154.jpg", "ÜB S. 154", "Städtereise Basel & Verkehr", "Hotel, Tram, man und denn"),
+            BookPageRef("book_pages/ch12_p158.jpg", "ÜB S. 158", "Wetter, Fragewörter & Reiseziele", "Wetterbericht und Urlaubsziele in Deutschland"),
+        ),
+    )
+
+    val all = listOf(chapter11, chapter12)
+}
